@@ -101,8 +101,9 @@ def validate_legacy_catalog(base_catalog: Path) -> tuple[dict[str, Any], dict[st
     manifest = json.loads(payload)
     if manifest.get("schemaVersion") != "published-catalog-1" or manifest.get("generation") != pointer.get("generation"):
         raise ValueError("The existing increment-5 manifest does not match its pointer.")
-    if len(manifest.get("entries", [])) != 6:
-        raise ValueError("Expected the currently deployed six-entry increment-5 catalog.")
+    entries = manifest.get("entries")
+    if not isinstance(entries, list) or not 1 <= len(entries) <= 5000:
+        raise ValueError("Expected a non-empty published catalog with at most 5,000 entries.")
     return pointer, manifest
 
 
@@ -243,7 +244,7 @@ def prepare_approved_bundle(row: dict[str, Any], month: str, generation: str) ->
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--base-catalog", type=Path, default=DEFAULT_BASE_CATALOG,
-                        help="local increment-5 package whose six entries are carried forward")
+                        help="local published catalog package whose active entries are carried forward")
     parser.add_argument("--output", type=Path, help="ignored local package directory; an existing directory is reused only when its generation and object set match")
     parser.add_argument("--generation", help="lowercase generation ID; defaults to a unique UTC timestamp")
     args = parser.parse_args()

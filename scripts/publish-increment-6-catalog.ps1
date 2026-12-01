@@ -3,7 +3,9 @@ param(
     [string]$PackageDirectory,
 
     [switch]$ConfirmWorkerManifestLimitDeployed,
-    [switch]$ConfirmRemoteWrite
+    [switch]$ConfirmRemoteWrite,
+    [switch]$SkipExistingDependencyReadback,
+    [switch]$UseS3Api
 )
 
 $ErrorActionPreference = "Stop"
@@ -15,9 +17,9 @@ if (-not $ConfirmWorkerManifestLimitDeployed) {
 }
 
 $repoRoot = (Resolve-Path (Join-Path $PSScriptRoot "..")).Path
-$packageRoot = (Resolve-Path (Join-Path $repoRoot $PackageDirectory)).Path
-$downloadsRoot = (Resolve-Path (Join-Path $repoRoot "downloads\increment-6")).Path
-if (-not $packageRoot.StartsWith($downloadsRoot + "\", [StringComparison]::OrdinalIgnoreCase)) {
+$packageRoot = [IO.Path]::GetFullPath((Join-Path $repoRoot $PackageDirectory))
+$downloadsRoot = [IO.Path]::GetFullPath((Join-Path (Join-Path $repoRoot "downloads") "increment-6")).TrimEnd([IO.Path]::DirectorySeparatorChar) + [IO.Path]::DirectorySeparatorChar
+if (-not $packageRoot.StartsWith($downloadsRoot, [StringComparison]::OrdinalIgnoreCase)) {
     throw "Catalog package must stay under downloads/increment-6: $packageRoot"
 }
 
@@ -78,10 +80,19 @@ foreach ($entry in $manifest.entries) {
 }
 
 $workerRoot = Join-Path $repoRoot "worker"
-$wrangler = Join-Path $workerRoot "node_modules\.bin\wrangler.cmd"
-if (-not (Test-Path -LiteralPath $wrangler -PathType Leaf)) { throw "Wrangler is not installed. Run npm install from worker/." }
+$isWindowsHost = [IO.Path]::DirectorySeparatorChar -eq '\'
+$wranglerName = if ($isWindowsHost) { "wrangler.cmd" } else { "wrangler" }
+$wrangler = Join-Path $workerRoot (Join-Path "node_modules" (Join-Path ".bin" $wranglerName))
+$r2Helper = Join-Path $PSScriptRoot "increment-6-r2-object.py"
+if ($UseS3Api) {
+    if (-not (Test-Path -LiteralPath $r2Helper -PathType Leaf)) { throw "R2 S3 helper is missing: $r2Helper" }
+} elseif (-not (Test-Path -LiteralPath $wrangler -PathType Leaf)) {
+    throw "Wrangler is not installed. Run npm install from worker/."
+}
 $bucket = "webb-skyframe-bucket"
-$verificationPath = Join-Path $env:TEMP ("webb-skyframe-increment-6-r2-" + [Guid]::NewGuid().ToString("N") + ".tmp")
+if ($env:WEBB_SKYFRAME_R2_BUCKET) { $bucket = $env:WEBB_SKYFRAME_R2_BUCKET }
+$tempRoot = if ($env:TEMP) { $env:TEMP } elseif ($env:RUNNER_TEMP) { $env:RUNNER_TEMP } else { [IO.Path]::GetTempPath() }
+$verificationPath = Join-Path $tempRoot ("webb-skyframe-increment-6-r2-" + [Guid]::NewGuid().ToString("N") + ".tmp")
 $lockPath = Join-Path $packageRoot ".remote-publish.lock"
 $lockCreated = $false
 $remoteChecked = 0
@@ -89,9 +100,22 @@ $publishedBytes = 0L
 
 function Get-RemoteObject([string]$key) {
     if (Test-Path -LiteralPath $verificationPath) { Remove-Item -LiteralPath $verificationPath }
-    & $wrangler r2 object get "$bucket/$key" --remote --file $verificationPath | Out-Host
+    if ($UseS3Api) {
+        & python $r2Helper get --key $key --file $verificationPath
+    } else {
+        & $wrangler r2 object get "$bucket/$key" --remote --file $verificationPath | Out-Host
+    }
     if ($LASTEXITCODE -ne 0) { throw "Remote R2 object is missing or could not be read: $key" }
     return Get-Item -LiteralPath $verificationPath
+}
+
+function Put-RemoteObject([string]$key, [string]$sourcePath, [string]$contentType) {
+    if ($UseS3Api) {
+        & python $r2Helper put --key $key --file $sourcePath --content-type $contentType
+    } else {
+        & $wrangler r2 object put "$bucket/$key" --remote --file $sourcePath --content-type $contentType | Out-Host
+    }
+    if ($LASTEXITCODE -ne 0) { throw "Remote R2 upload failed: $key" }
 }
 
 function Verify-RemoteObject([string]$key, [int64]$expectedBytes, [string]$expectedSha) {
@@ -128,7 +152,7 @@ try {
     # Publish all new immutable dependencies first. Content-addressed keys make retries idempotent.
     foreach ($item in $receipt.newObjects) {
         $key = [string]$item.key
-        $sourcePath = Join-Path $objectsRoot ($key.Replace("/", "\"))
+        $sourcePath = Join-Path $objectsRoot ($key.Replace("/", [string][IO.Path]::DirectorySeparatorChar))
         if (-not (Test-Path -LiteralPath $sourcePath -PathType Leaf)) { throw "Staged resource is missing: $sourcePath" }
         $localFile = Get-Item -LiteralPath $sourcePath
         $localSha = (Get-FileHash -LiteralPath $sourcePath -Algorithm SHA256).Hash.ToLowerInvariant()
@@ -137,31 +161,32 @@ try {
         }
         if (-not $alreadyPublished) {
             $contentType = if ($key.StartsWith("photo/")) { "image/png" } else { "application/json; charset=utf-8" }
-            & $wrangler r2 object put "$bucket/$key" --remote --file $sourcePath --content-type $contentType | Out-Host
-            if ($LASTEXITCODE -ne 0) { throw "Remote R2 upload failed: $key" }
+            Put-RemoteObject $key $sourcePath $contentType
         }
         Verify-RemoteObject $key ([int64]$item.bytes) ([string]$item.sha256)
     }
 
-    # Verify the carried-forward demo dependencies still resolve in R2.
-    foreach ($entry in $manifest.entries) {
-        foreach ($kind in @("observation", "photo", "sky", "orbit")) {
-            $key = [string]$entry.objectKeys.$kind
-            if (-not $stagedByKey.ContainsKey($key)) {
-                Verify-RemoteObject $key ([int64]$entry.digests.$kind.bytes) ([string]$entry.digests.$kind.sha256)
+    # Existing dependencies were checked when their generation was published.
+    # A full audit is still available for explicit recovery runs, but normal
+    # incremental publication checks only new immutable objects plus manifest/pointer.
+    if (-not $SkipExistingDependencyReadback) {
+        foreach ($entry in $manifest.entries) {
+            foreach ($kind in @("observation", "photo", "sky", "orbit")) {
+                $key = [string]$entry.objectKeys.$kind
+                if (-not $stagedByKey.ContainsKey($key)) {
+                    Verify-RemoteObject $key ([int64]$entry.digests.$kind.bytes) ([string]$entry.digests.$kind.sha256)
+                }
             }
         }
     }
 
     if (-not $alreadyPublished) {
-        & $wrangler r2 object put "$bucket/$($pointer.manifestKey)" --remote --file $manifestPath --content-type "application/json; charset=utf-8" | Out-Host
-        if ($LASTEXITCODE -ne 0) { throw "Remote catalog manifest upload failed." }
+        Put-RemoteObject ([string]$pointer.manifestKey) $manifestPath "application/json; charset=utf-8"
     }
     Verify-RemoteObject ([string]$pointer.manifestKey) $manifestItem.Length $manifestSha
 
     if (-not $alreadyPublished) {
-        & $wrangler r2 object put "$bucket/catalog/published.json" --remote --file $pointerPath --content-type "application/json; charset=utf-8" | Out-Host
-        if ($LASTEXITCODE -ne 0) { throw "Remote catalog pointer publication failed." }
+        Put-RemoteObject "catalog/published.json" $pointerPath "application/json; charset=utf-8"
     }
     $pointerItem = Get-RemoteObject "catalog/published.json"
     $remotePointerSha = (Get-FileHash -LiteralPath $verificationPath -Algorithm SHA256).Hash.ToLowerInvariant()
@@ -184,7 +209,7 @@ try {
     } | ConvertTo-Json -Depth 3
 } finally {
     if (Test-Path -LiteralPath $verificationPath) {
-        $resolvedTemp = [IO.Path]::GetFullPath($env:TEMP).TrimEnd("\") + "\"
+        $resolvedTemp = [IO.Path]::GetFullPath($tempRoot).TrimEnd([IO.Path]::DirectorySeparatorChar) + [IO.Path]::DirectorySeparatorChar
         $resolvedFile = [IO.Path]::GetFullPath($verificationPath)
         if (-not $resolvedFile.StartsWith($resolvedTemp, [StringComparison]::OrdinalIgnoreCase)) {
             throw "Refusing to remove a verification file outside TEMP: $resolvedFile"

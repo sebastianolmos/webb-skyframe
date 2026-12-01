@@ -114,6 +114,7 @@ def main() -> None:
     mode.add_argument("--approve-all", action="store_true", help="approve every currently pending sample for this month")
     parser.add_argument("--decision", choices=("approve", "reject"), help="owner decision (required with --product-id)")
     parser.add_argument("--reason", help="required explanation for a rejection; optional approval note")
+    parser.add_argument("--reviewer", default="local-owner", help="reviewer label recorded in the append-only outcome journal")
     parser.add_argument("--purge-local", action="store_true", help="after rejection, delete that prepared bundle and its retained FITS")
     args = parser.parse_args()
     month = validate_month(parser, args.month)
@@ -207,7 +208,7 @@ def main() -> None:
                     "schemaVersion": "monthly-owner-review-1", "candidateKey": candidate_key,
                     "dataURI": row.get("dataURI"), "productId": row.get("productId"), "month": month,
                     "status": "owner-approved", "previousStatus": row.get("status"),
-                    "reviewedUtc": reviewed_utc, "reviewer": "local-owner",
+                    "reviewedUtc": reviewed_utc, "reviewer": args.reviewer,
                     "reason": (args.reason or "").strip() or "Bulk approval after visual review",
                     "bundle": row.get("bundle"), "localPurgeRequested": False, "localPurgePlannedBytes": 0,
                 })
@@ -242,7 +243,7 @@ def main() -> None:
             "status": decision_status,
             "previousStatus": row.get("status"),
             "reviewedUtc": reviewed_utc,
-            "reviewer": "local-owner",
+            "reviewer": args.reviewer,
             "reason": (args.reason or "").strip() or None,
             "bundle": str(bundle.relative_to(ROOT)).replace("\\", "/"),
             "localPurgeRequested": bool(args.purge_local),

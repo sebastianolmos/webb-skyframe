@@ -1,0 +1,50 @@
+# GitHub Actions setup for monthly card publication
+
+**Status: prepared, not yet configured or exercised.** The workflow source is `.github/workflows/monthly-card.yml`. Do not enable its schedule until a manual run has prepared, reviewed and published one card successfully.
+
+## Repository variables
+
+Set these under **Settings → Secrets and variables → Actions → Variables**:
+
+| Name | Value |
+|---|---|
+| `CLOUDFLARE_ACCOUNT_ID` | Account ID for the R2 bucket. |
+| `WEBB_SKYFRAME_R2_BUCKET` | `webb-skyframe-bucket`; optional because this is the workflow default. |
+| `ENABLE_COLLECTOR_SCHEDULE` | Leave unset or `false` for the first manual run. Set to `true` only after manual publication succeeds. |
+
+## Repository read-only R2 secrets
+
+Create a Cloudflare R2 S3 API token with **Object Read** permission, scoped to the `webb-skyframe-bucket` bucket. Store its values as repository secrets:
+
+| Secret | Value |
+|---|---|
+| `CLOUDFLARE_R2_READ_ACCESS_KEY_ID` | R2 S3 Access Key ID. |
+| `CLOUDFLARE_R2_READ_SECRET_ACCESS_KEY` | R2 S3 Secret Access Key. |
+
+The preparation job uses this token to read the current published manifest and monthly collector state. It cannot write catalog objects.
+
+## Protected publication environment
+
+Create a GitHub environment named **`catalog-publish`**. Add the owner as a required reviewer and leave **Prevent self-review** disabled so the same owner can start a manual run and approve its publication. Add a Cloudflare R2 S3 API token with **Object Read & Write** permission, scoped to `webb-skyframe-bucket`, as environment secrets:
+
+| Secret | Value |
+|---|---|
+| `CLOUDFLARE_R2_ACCESS_KEY_ID` | R2 S3 Access Key ID. |
+| `CLOUDFLARE_R2_SECRET_ACCESS_KEY` | R2 S3 Secret Access Key. |
+
+The publication job waits at this environment after the preparation artifact is available. Inspect the artifact before approving. It contains `photo-1024.png`, `real-card.png`, and `real-card.svg` along with the validated bundle and base catalog manifest. GitHub's approval panel does not render these images inline; download the linked artifact from the workflow summary to view them.
+
+## Rejection-state environment
+
+Create a second environment named **`collector-state`** with no required reviewer. Add the same bucket-scoped Object Read & Write token as environment secrets using the same two secret names above. This environment is used only by the conditional job that records an explicit rejection after the publication environment is denied. If it requires approval, the rejection journal cannot be updated.
+
+## First run and schedule
+
+1. Confirm the repository is public or its GitHub plan supports required reviewers for environments.
+2. Leave `ENABLE_COLLECTOR_SCHEDULE` unset/false and choose **Actions → Prepare and publish monthly Webb card → Run workflow**.
+3. When preparation completes, open the artifact from the run summary and inspect the source photo and rendered card. Approve the `catalog-publish` deployment to publish; reject it to record the decision and leave the live pointer unchanged.
+4. Check the publication receipt and live catalog response. Only then set `ENABLE_COLLECTOR_SCHEDULE=true`.
+
+The schedule is Monday and Wednesday at 15:17 UTC. GitHub scheduled runs can be delayed, so the manual button remains available. Automatic retention deletion is not part of this workflow; implement and verify it under increment 7 before enabling a storage-cap cleanup action.
+
+The workflow uses bucket-scoped S3-compatible R2 credentials as described in Cloudflare's [R2 S3 API guide](https://developers.cloudflare.com/r2/get-started/s3/) and the documented [R2 authentication and permissions](https://developers.cloudflare.com/r2/api/tokens/). GitHub documents [environment reviewer approvals](https://docs.github.com/en/actions/reference/workflows-and-actions/deployments-and-environments) and [workflow artifacts](https://docs.github.com/en/actions/tutorials/store-and-share-data).

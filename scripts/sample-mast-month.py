@@ -231,6 +231,18 @@ def read_state(state_path: Path, month: str, seed_arg: str | None) -> dict[str, 
     return state
 
 
+def active_catalog_ids(manifest_path: Path | None, month: str) -> set[str]:
+    if manifest_path is None:
+        return set()
+    manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
+    if manifest.get("schemaVersion") != "published-catalog-1" or not isinstance(manifest.get("entries"), list):
+        raise ValueError("--active-manifest must be a complete published-catalog-1 manifest")
+    return {
+        str(entry.get("id")) for entry in manifest["entries"]
+        if isinstance(entry, dict) and entry.get("sourceMonth") == month and entry.get("id")
+    }
+
+
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--month", required=True, help="UTC exposure month YYYY-MM")
@@ -241,6 +253,7 @@ def main() -> None:
     parser.add_argument("--timeout-seconds", type=int, default=90, help="MAST timeout used for downloads (default: 90)")
     parser.add_argument("--seed", help="optional first-run random seed; later runs reuse the saved seed")
     parser.add_argument("--inventory", type=Path, help="specific complete monthly inventory directory or summary.json")
+    parser.add_argument("--active-manifest", type=Path, help="current published catalog manifest; IDs already published for this month are skipped")
     parser.add_argument("--retry-failed", action="store_true", help="retry candidates whose latest recorded outcome is failed")
     args = parser.parse_args()
 
@@ -291,6 +304,7 @@ def main() -> None:
 
     outcome_rows, latest_outcome = load_outcomes(outcomes_path)
     existing = accepted_external(month)
+    active_ids = active_catalog_ids(args.active_manifest, month)
     pending_by_key: dict[str, dict[str, Any]] = {}
     for row in latest_outcome.values():
         if not valid_prepared_outcome(row):
@@ -308,13 +322,15 @@ def main() -> None:
     skipped_processed = 0
     for key, product in products_by_key.items():
         uri, _ = candidate_identity(product)
-        if uri in existing_uris:
+        product_id = Path(str(product.get("productFilename") or "")).stem
+        if uri in existing_uris or product_id in active_ids:
             skipped_existing_uri += 1
             continue
         latest = latest_outcome.get(key)
         if latest:
             status = str(latest.get("status"))
-            if status in done_statuses or (status == "failed" and not args.retry_failed):
+            abandoned_pending = status == "pending-review" and not valid_prepared_outcome(latest)
+            if (status in done_statuses and not abandoned_pending) or (status == "failed" and not args.retry_failed):
                 skipped_processed += 1
                 continue
         rank = hashlib.sha256(f"{state['seed']}\0{month}\0{key}".encode("utf-8")).hexdigest()
