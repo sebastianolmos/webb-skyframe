@@ -1,0 +1,118 @@
+{
+  "schemaVersion": "monthly-random-sampling-run-2",
+  "runUtc": "2026-11-30T03:15:44+00:00",
+  "month": "2026-11",
+  "inventory": {
+    "summary": "docs/evidence/increment-6/inventory/monthly/2026-11/20261129T055738.430950Z/summary.json",
+    "candidateFile": "docs/evidence/increment-6/inventory/monthly/2026-11/20261129T055738.430950Z/cal-products.jsonl",
+    "candidateFileSha256": "1a89396b2a93d2b69f41efa65739da6844501c2e8e030212120e892a1912454b",
+    "candidateProducts": 1678
+  },
+  "selection": {
+    "algorithm": "sha256-rank-v1",
+    "seed": "ea0ff001bec4f7455d452e52c20d0abe",
+    "totalPerMonth": 15,
+    "targetOwnerApproved": 15,
+    "ownerApprovedBefore": 0,
+    "ownerApprovedAfter": 0,
+    "pendingReviewBefore": 5,
+    "pendingReviewAfter": 9,
+    "targetMet": false,
+    "preparedForReviewThisRun": 4,
+    "maxCandidatesThisRun": 80,
+    "processedThisRun": 80,
+    "maxMinutesThisRun": 30,
+    "elapsedMinutes": 28.576,
+    "stopReason": "candidate-limit",
+    "visualRejectionsThisRun": 64,
+    "failuresThisRun": 12,
+    "skippedExistingApprovedUris": 0,
+    "skippedPreviouslyProcessedCandidates": 88,
+    "remainingUnprocessedCandidates": 1510
+  },
+  "criteria": {
+    "candidateProduct": "public JWST NIRCam science-image product ending _cal.fits, unique by dataURI",
+    "technical": [
+      "NRC_IMAGE",
+      "2-D SCI",
+      "compatible DQ when present",
+      "ASDF/GWCS",
+      "Horizons ephemeris",
+      "complete offline bundle and repeated render"
+    ],
+    "machineVisualFilterVersion": "visual-filter-1",
+    "ownerReviewRequired": true
+  },
+  "stateFile": "downloads/increment-6/sampling-state/2026-11/state.json",
+  "outcomesFile": "downloads/increment-6/sampling-state/2026-11/outcomes.jsonl",
+  "preparedBundlesRoot": "downloads/increment-6/prepared",
+  "downloadedFitsRoot": "downloads/increment-6/fits",
+  "runErrors": [
+    {
+      "candidateKey": "caf062e51ca5bdf8806ebdabc1e03fdfebe32b6c46b29cb8b52507f7efd88c8c",
+      "dataURI": "mast:JWST/product/jw16602001001_04101_00004_nrcb1_cal.fits",
+      "reason": "RuntimeError: independent FITS/Horizons verification failed (1): Traceback (most recent call last):\n  File \"C:\\Users\\sebam\\projects\\webb-skyframe\\scripts\\verify-real-fits.py\", line 175, in <module>\n    main()\n    ~~~~^^\n  File \"C:\\Users\\sebam\\projects\\webb-skyframe\\scripts\\verify-real-fits.py\", line 115, in main\n    raise ValueError(f\"Horizons and FITS OBSGEO differ by {position_delta_km:.3f} km\")\nValueError: Horizons and FITS OBSGEO differ by 9.549 km\n"
+    },
+    {
+      "candidateKey": "98af9c460f9b16e847c54f909fc928dc7fecb4067f43df25842241b2a2328544",
+      "dataURI": "mast:JWST/product/jw10005121001_04101_00002_nrcalong_cal.fits",
+      "reason": "RuntimeError: independent FITS/Horizons verification failed (1): Traceback (most recent call last):\n  File \"C:\\Users\\sebam\\projects\\webb-skyframe\\scripts\\verify-real-fits.py\", line 175, in <module>\n    main()\n    ~~~~^^\n  File \"C:\\Users\\sebam\\projects\\webb-skyframe\\scripts\\verify-real-fits.py\", line 115, in main\n    raise ValueError(f\"Horizons and FITS OBSGEO differ by {position_delta_km:.3f} km\")\nValueError: Horizons and FITS OBSGEO differ by 2.171 km\n"
+    },
+    {
+      "candidateKey": "c81cade6c07a947bdad991eff7094b26c6ffbae9a979a00958793ba8b31d5b78",
+      "dataURI": "mast:JWST/product/jw12577004001_02101_00002_nrcblong_cal.fits",
+      "reason": "RuntimeError: independent FITS/Horizons verification failed (1): Traceback (most recent call last):\n  File \"C:\\Users\\sebam\\projects\\webb-skyframe\\scripts\\verify-real-fits.py\", line 175, in <module>\n    main()\n    ~~~~^^\n  File \"C:\\Users\\sebam\\projects\\webb-skyframe\\scripts\\verify-real-fits.py\", line 115, in main\n    raise ValueError(f\"Horizons and FITS OBSGEO differ by {position_delta_km:.3f} km\")\nValueError: Horizons and FITS OBSGEO differ by 1.802 km\n"
+    },
+    {
+      "candidateKey": "65f3636260126e4eca9e4e89cabeed05ce9b65492728350354c46cd7df65ca1d",
+      "dataURI": "mast:JWST/product/jw12577004001_04101_00003_nrcblong_cal.fits",
+      "reason": "RuntimeError: independent FITS/Horizons verification failed (1): Traceback (most recent call last):\n  File \"C:\\Users\\sebam\\projects\\webb-skyframe\\scripts\\verify-real-fits.py\", line 175, in <module>\n    main()\n    ~~~~^^\n  File \"C:\\Users\\sebam\\projects\\webb-skyframe\\scripts\\verify-real-fits.py\", line 115, in main\n    raise ValueError(f\"Horizons and FITS OBSGEO differ by {position_delta_km:.3f} km\")\nValueError: Horizons and FITS OBSGEO differ by 1.823 km\n"
+    },
+    {
+      "candidateKey": "0bf8275b7920145cd24c4d9378dec62b7f0655fae63b8a167ae3db94c53bbdbe",
+      "dataURI": "mast:JWST/product/jw12577003001_03101_00003_nrca1_cal.fits",
+      "reason": "RuntimeError: independent FITS/Horizons verification failed (1): Traceback (most recent call last):\n  File \"C:\\Users\\sebam\\projects\\webb-skyframe\\scripts\\verify-real-fits.py\", line 175, in <module>\n    main()\n    ~~~~^^\n  File \"C:\\Users\\sebam\\projects\\webb-skyframe\\scripts\\verify-real-fits.py\", line 115, in main\n    raise ValueError(f\"Horizons and FITS OBSGEO differ by {position_delta_km:.3f} km\")\nValueError: Horizons and FITS OBSGEO differ by 1.776 km\n"
+    },
+    {
+      "candidateKey": "5f50dcca01a223fd6a8e7293fa2c3d67d76514e2219b9a691d4aa45a70133b6a",
+      "dataURI": "mast:JWST/product/jw10005101001_04101_00003_nrcalong_cal.fits",
+      "reason": "RuntimeError: independent FITS/Horizons verification failed (1): Traceback (most recent call last):\n  File \"C:\\Users\\sebam\\projects\\webb-skyframe\\scripts\\verify-real-fits.py\", line 175, in <module>\n    main()\n    ~~~~^^\n  File \"C:\\Users\\sebam\\projects\\webb-skyframe\\scripts\\verify-real-fits.py\", line 115, in main\n    raise ValueError(f\"Horizons and FITS OBSGEO differ by {position_delta_km:.3f} km\")\nValueError: Horizons and FITS OBSGEO differ by 5.297 km\n"
+    },
+    {
+      "candidateKey": "072ca6c2aa5d90499bff9d1eabd606dc0fbec20cbbd758f8ff3f9242fcf99655",
+      "dataURI": "mast:JWST/product/jw10790065001_02201_00001_nrcalong_cal.fits",
+      "reason": "RuntimeError: independent FITS/Horizons verification failed (1): Traceback (most recent call last):\n  File \"C:\\Users\\sebam\\projects\\webb-skyframe\\scripts\\verify-real-fits.py\", line 175, in <module>\n    main()\n    ~~~~^^\n  File \"C:\\Users\\sebam\\projects\\webb-skyframe\\scripts\\verify-real-fits.py\", line 115, in main\n    raise ValueError(f\"Horizons and FITS OBSGEO differ by {position_delta_km:.3f} km\")\nValueError: Horizons and FITS OBSGEO differ by 38.629 km\n"
+    },
+    {
+      "candidateKey": "831c748b4a8e73358fda066d9b7fd7051d45a15a3d87a41df03f8cd5cda6de22",
+      "dataURI": "mast:JWST/product/jw10790214001_03201_00002_nrca2_cal.fits",
+      "reason": "RuntimeError: independent FITS/Horizons verification failed (1): Traceback (most recent call last):\n  File \"C:\\Users\\sebam\\projects\\webb-skyframe\\scripts\\verify-real-fits.py\", line 175, in <module>\n    main()\n    ~~~~^^\n  File \"C:\\Users\\sebam\\projects\\webb-skyframe\\scripts\\verify-real-fits.py\", line 115, in main\n    raise ValueError(f\"Horizons and FITS OBSGEO differ by {position_delta_km:.3f} km\")\nValueError: Horizons and FITS OBSGEO differ by 1.452 km\n"
+    },
+    {
+      "candidateKey": "27583ffade50f9e351dd8a4c192038f36b754c4d577087e9b53c864bd84622ed",
+      "dataURI": "mast:JWST/product/jw10790072001_02201_00001_nrcblong_cal.fits",
+      "reason": "RuntimeError: independent FITS/Horizons verification failed (1): Traceback (most recent call last):\n  File \"C:\\Users\\sebam\\projects\\webb-skyframe\\scripts\\verify-real-fits.py\", line 175, in <module>\n    main()\n    ~~~~^^\n  File \"C:\\Users\\sebam\\projects\\webb-skyframe\\scripts\\verify-real-fits.py\", line 115, in main\n    raise ValueError(f\"Horizons and FITS OBSGEO differ by {position_delta_km:.3f} km\")\nValueError: Horizons and FITS OBSGEO differ by 42.644 km\n"
+    },
+    {
+      "candidateKey": "a87ff880204e21bc95b9e377c4323a09bac7d3cc44dc3e77df27906141df9409",
+      "dataURI": "mast:JWST/product/jw10790079001_02201_00003_nrcb4_cal.fits",
+      "reason": "RuntimeError: independent FITS/Horizons verification failed (1): Traceback (most recent call last):\n  File \"C:\\Users\\sebam\\projects\\webb-skyframe\\scripts\\verify-real-fits.py\", line 175, in <module>\n    main()\n    ~~~~^^\n  File \"C:\\Users\\sebam\\projects\\webb-skyframe\\scripts\\verify-real-fits.py\", line 115, in main\n    raise ValueError(f\"Horizons and FITS OBSGEO differ by {position_delta_km:.3f} km\")\nValueError: Horizons and FITS OBSGEO differ by 47.581 km\n"
+    },
+    {
+      "candidateKey": "62e260bb8e5d1ceb07ce0b85efe3513b698ee825d2f6d2d3ba97aaa3b2e312c7",
+      "dataURI": "mast:JWST/product/jw10790072001_02201_00004_nrcalong_cal.fits",
+      "reason": "RuntimeError: independent FITS/Horizons verification failed (1): Traceback (most recent call last):\n  File \"C:\\Users\\sebam\\projects\\webb-skyframe\\scripts\\verify-real-fits.py\", line 175, in <module>\n    main()\n    ~~~~^^\n  File \"C:\\Users\\sebam\\projects\\webb-skyframe\\scripts\\verify-real-fits.py\", line 115, in main\n    raise ValueError(f\"Horizons and FITS OBSGEO differ by {position_delta_km:.3f} km\")\nValueError: Horizons and FITS OBSGEO differ by 42.999 km\n"
+    },
+    {
+      "candidateKey": "e9b4a43c6d559244c5f8a600a0b6ed2cda3425172224feae577d2e629bed558e",
+      "dataURI": "mast:JWST/product/jw10790088001_06201_00001_nrca2_cal.fits",
+      "reason": "RuntimeError: independent FITS/Horizons verification failed (1): Traceback (most recent call last):\n  File \"C:\\Users\\sebam\\projects\\webb-skyframe\\scripts\\verify-real-fits.py\", line 175, in <module>\n    main()\n    ~~~~^^\n  File \"C:\\Users\\sebam\\projects\\webb-skyframe\\scripts\\verify-real-fits.py\", line 115, in main\n    raise ValueError(f\"Horizons and FITS OBSGEO differ by {position_delta_km:.3f} km\")\nValueError: Horizons and FITS OBSGEO differ by 57.827 km\n"
+    }
+  ],
+  "limitations": [
+    "Existing increment-6 status=accepted bundles are treated as pending owner review until an owner-approved decision is appended.",
+    "Products already approved for the same dataURI count toward the monthly target, even if MAST later reports a new revision; revision replacement requires an explicit re-evaluation policy.",
+    "Unknown processing failures are recorded as retryable and are skipped on resume unless --retry-failed is passed.",
+    "This script prepares local accepted bundles only; it does not publish them to Cloudflare R2."
+  ]
+}

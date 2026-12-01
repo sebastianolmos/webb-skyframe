@@ -1,0 +1,63 @@
+{
+  "schemaVersion": "monthly-random-sampling-run-2",
+  "runUtc": "2026-11-29T15:53:07+00:00",
+  "month": "2024-11",
+  "inventory": {
+    "summary": "docs/evidence/increment-6/inventory/monthly/2024-11/20261129T032435.679183Z/summary.json",
+    "candidateFile": "docs/evidence/increment-6/inventory/monthly/2024-11/20261129T032435.679183Z/cal-products.jsonl",
+    "candidateFileSha256": "0904fbd21cf241853eb1bc505a632ed68fda467626f8ad09e75a3b0817c5bac0",
+    "candidateProducts": 7723
+  },
+  "selection": {
+    "algorithm": "sha256-rank-v1",
+    "seed": "ec49fe598f3bd9fbd4933b4104ac3a5b",
+    "totalPerMonth": 15,
+    "targetOwnerApproved": 15,
+    "ownerApprovedBefore": 0,
+    "ownerApprovedAfter": 0,
+    "pendingReviewBefore": 0,
+    "pendingReviewAfter": 15,
+    "targetMet": false,
+    "preparedForReviewThisRun": 15,
+    "maxCandidatesThisRun": 100,
+    "processedThisRun": 26,
+    "maxMinutesThisRun": 30.0,
+    "elapsedMinutes": 15.931,
+    "stopReason": "review-queue-filled",
+    "visualRejectionsThisRun": 10,
+    "failuresThisRun": 1,
+    "skippedExistingApprovedUris": 0,
+    "skippedPreviouslyProcessedCandidates": 0,
+    "remainingUnprocessedCandidates": 7697
+  },
+  "criteria": {
+    "candidateProduct": "public JWST NIRCam science-image product ending _cal.fits, unique by dataURI",
+    "technical": [
+      "NRC_IMAGE",
+      "2-D SCI",
+      "compatible DQ when present",
+      "ASDF/GWCS",
+      "Horizons ephemeris",
+      "complete offline bundle and repeated render"
+    ],
+    "machineVisualFilterVersion": "visual-filter-1",
+    "ownerReviewRequired": true
+  },
+  "stateFile": "downloads/increment-6/sampling-state/2024-11/state.json",
+  "outcomesFile": "downloads/increment-6/sampling-state/2024-11/outcomes.jsonl",
+  "preparedBundlesRoot": "downloads/increment-6/prepared",
+  "downloadedFitsRoot": "downloads/increment-6/fits",
+  "runErrors": [
+    {
+      "candidateKey": "fd2d5ee8b52a35c3efd80cb93b22fa2a09ceab1db7f60c81cd18865b8a201e95",
+      "dataURI": "mast:JWST/product/jw06627005001_06101_00001_nrcalong_cal.fits",
+      "reason": "ValueError: unsupported EXP_TYPE='NRC_TACONFIRM'"
+    }
+  ],
+  "limitations": [
+    "Existing increment-6 status=accepted bundles are treated as pending owner review until an owner-approved decision is appended.",
+    "Products already approved for the same dataURI count toward the monthly target, even if MAST later reports a new revision; revision replacement requires an explicit re-evaluation policy.",
+    "Unknown processing failures are recorded as retryable and are skipped on resume unless --retry-failed is passed.",
+    "This script prepares local accepted bundles only; it does not publish them to Cloudflare R2."
+  ]
+}

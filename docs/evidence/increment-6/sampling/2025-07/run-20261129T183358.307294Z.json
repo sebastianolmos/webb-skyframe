@@ -1,0 +1,93 @@
+{
+  "schemaVersion": "monthly-random-sampling-run-2",
+  "runUtc": "2026-11-29T18:58:28+00:00",
+  "month": "2025-07",
+  "inventory": {
+    "summary": "docs/evidence/increment-6/inventory/monthly/2025-07/20261129T043437.048393Z/summary.json",
+    "candidateFile": "docs/evidence/increment-6/inventory/monthly/2025-07/20261129T043437.048393Z/cal-products.jsonl",
+    "candidateFileSha256": "8ddb4bb0ed4ffebf921471caa0b14c2db37cf34b0e12986df6bc218e7f96ec69",
+    "candidateProducts": 12354
+  },
+  "selection": {
+    "algorithm": "sha256-rank-v1",
+    "seed": "85b174b1214649cc0da9ce39e658c109",
+    "totalPerMonth": 15,
+    "targetOwnerApproved": 15,
+    "ownerApprovedBefore": 1,
+    "ownerApprovedAfter": 1,
+    "pendingReviewBefore": 0,
+    "pendingReviewAfter": 14,
+    "targetMet": false,
+    "preparedForReviewThisRun": 14,
+    "maxCandidatesThisRun": 100,
+    "processedThisRun": 57,
+    "maxMinutesThisRun": 30.0,
+    "elapsedMinutes": 24.498,
+    "stopReason": "review-queue-filled",
+    "visualRejectionsThisRun": 36,
+    "failuresThisRun": 7,
+    "skippedExistingApprovedUris": 1,
+    "skippedPreviouslyProcessedCandidates": 0,
+    "remainingUnprocessedCandidates": 12296
+  },
+  "criteria": {
+    "candidateProduct": "public JWST NIRCam science-image product ending _cal.fits, unique by dataURI",
+    "technical": [
+      "NRC_IMAGE",
+      "2-D SCI",
+      "compatible DQ when present",
+      "ASDF/GWCS",
+      "Horizons ephemeris",
+      "complete offline bundle and repeated render"
+    ],
+    "machineVisualFilterVersion": "visual-filter-1",
+    "ownerReviewRequired": true
+  },
+  "stateFile": "downloads/increment-6/sampling-state/2025-07/state.json",
+  "outcomesFile": "downloads/increment-6/sampling-state/2025-07/outcomes.jsonl",
+  "preparedBundlesRoot": "downloads/increment-6/prepared",
+  "downloadedFitsRoot": "downloads/increment-6/fits",
+  "runErrors": [
+    {
+      "candidateKey": "9f822ab8c9c1a40c9b7689c96baed62c5ddf0343eee57c08b6954b5ccb41af38",
+      "dataURI": "mast:JWST/product/jw07651019001_02102_00002_nrcalong_cal.fits",
+      "reason": "ValueError: unsupported EXP_TYPE='NRC_TACQ'"
+    },
+    {
+      "candidateKey": "edf5aae2f43f582f0b7e2d500c0a1fa8436b4051cf088c88969ea5814645efc8",
+      "dataURI": "mast:JWST/product/jw07651008001_03104_00001_nrca1_cal.fits",
+      "reason": "ValueError: unsupported EXP_TYPE='NRC_TACONFIRM'"
+    },
+    {
+      "candidateKey": "a9deb0b2666b0a8b277a9c1fb4a4d6f46038471b7b691ce0454dafb28394d626",
+      "dataURI": "mast:JWST/product/jw07487001001_0310b_00002_nrca1_cal.fits",
+      "reason": "ValueError: unsupported EXP_TYPE='NRC_CORON'"
+    },
+    {
+      "candidateKey": "24b1b2386de8725a234056ad06f1a47976843e3bab3e43f547f1def93d9af5f2",
+      "dataURI": "mast:JWST/product/jw07487001001_03107_00001_nrca2_cal.fits",
+      "reason": "ValueError: unsupported EXP_TYPE='NRC_CORON'"
+    },
+    {
+      "candidateKey": "47305cb3a825d482689e532e439af36ec8101c89a4c2539afe8b44d71dcd48a6",
+      "dataURI": "mast:JWST/product/jw09079003001_02101_00001_nrcb2_cal.fits",
+      "reason": "RuntimeError: real bundle build failed (2): usage: build-real-bundle.py [-h] [--fits FITS] [--out OUT]\n                            [--source-png SOURCE_PNG]\n                            [--target-name TARGET_NAME] [--offline]\nbuild-real-bundle.py: error: argument --target-name: expected one argument\n"
+    },
+    {
+      "candidateKey": "7fbcfe7bbb8f4269c89507e8cfaeaa49f0186ec625a9a2bab6e618a796db67ed",
+      "dataURI": "mast:JWST/product/jw07651011001_03102_00001_nrca1_cal.fits",
+      "reason": "ValueError: unsupported EXP_TYPE='NRC_TACONFIRM'"
+    },
+    {
+      "candidateKey": "3c259af5e9bc5a2340a65d3af1587084f5c757e60062e22623ec79321faba52a",
+      "dataURI": "mast:JWST/product/jw07651001001_03104_00001_nrcalong_cal.fits",
+      "reason": "ValueError: unsupported EXP_TYPE='NRC_TACONFIRM'"
+    }
+  ],
+  "limitations": [
+    "Existing increment-6 status=accepted bundles are treated as pending owner review until an owner-approved decision is appended.",
+    "Products already approved for the same dataURI count toward the monthly target, even if MAST later reports a new revision; revision replacement requires an explicit re-evaluation policy.",
+    "Unknown processing failures are recorded as retryable and are skipped on resume unless --retry-failed is passed.",
+    "This script prepares local accepted bundles only; it does not publish them to Cloudflare R2."
+  ]
+}

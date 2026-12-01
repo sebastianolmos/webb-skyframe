@@ -1,0 +1,88 @@
+{
+  "schemaVersion": "monthly-random-sampling-run-2",
+  "runUtc": "2026-11-30T05:28:35+00:00",
+  "month": "2026-07",
+  "inventory": {
+    "summary": "docs/evidence/increment-6/inventory/monthly/2026-07/20261129T054805.625707Z/summary.json",
+    "candidateFile": "docs/evidence/increment-6/inventory/monthly/2026-07/20261129T054805.625707Z/cal-products.jsonl",
+    "candidateFileSha256": "f2945f70c2a89de42d2c91817fa99ac2c9cecb4487d0f8fcb6a1ce74cbbd1de5",
+    "candidateProducts": 545
+  },
+  "selection": {
+    "algorithm": "sha256-rank-v1",
+    "seed": "bfc516610cb3c418dbb39453f1d681e7",
+    "totalPerMonth": 15,
+    "targetOwnerApproved": 15,
+    "ownerApprovedBefore": 0,
+    "ownerApprovedAfter": 0,
+    "pendingReviewBefore": 6,
+    "pendingReviewAfter": 13,
+    "targetMet": false,
+    "preparedForReviewThisRun": 7,
+    "maxCandidatesThisRun": 80,
+    "processedThisRun": 80,
+    "maxMinutesThisRun": 30,
+    "elapsedMinutes": 24.204,
+    "stopReason": "candidate-limit",
+    "visualRejectionsThisRun": 67,
+    "failuresThisRun": 6,
+    "skippedExistingApprovedUris": 0,
+    "skippedPreviouslyProcessedCandidates": 100,
+    "remainingUnprocessedCandidates": 365
+  },
+  "criteria": {
+    "candidateProduct": "public JWST NIRCam science-image product ending _cal.fits, unique by dataURI",
+    "technical": [
+      "NRC_IMAGE",
+      "2-D SCI",
+      "compatible DQ when present",
+      "ASDF/GWCS",
+      "Horizons ephemeris",
+      "complete offline bundle and repeated render"
+    ],
+    "machineVisualFilterVersion": "visual-filter-1",
+    "ownerReviewRequired": true
+  },
+  "stateFile": "downloads/increment-6/sampling-state/2026-07/state.json",
+  "outcomesFile": "downloads/increment-6/sampling-state/2026-07/outcomes.jsonl",
+  "preparedBundlesRoot": "downloads/increment-6/prepared",
+  "downloadedFitsRoot": "downloads/increment-6/fits",
+  "runErrors": [
+    {
+      "candidateKey": "56a5738b5da0240e14b2e59b7920b6d54d8b217ec0f62e2324f042cb9b00ca5a",
+      "dataURI": "mast:JWST/product/jw12578002001_02101_00002_nrcb4_cal.fits",
+      "reason": "RuntimeError: real bundle build failed (2): usage: build-real-bundle.py [-h] [--fits FITS] [--out OUT]\n                            [--source-png SOURCE_PNG]\n                            [--target-name TARGET_NAME] [--offline]\nbuild-real-bundle.py: error: argument --target-name: expected one argument\n"
+    },
+    {
+      "candidateKey": "0c3a787e57897e0e0f4e2d453828c2ff7a7ae6def7fea93d7ebc6adfa247eb8f",
+      "dataURI": "mast:JWST/product/jw12578002001_02101_00001_nrcb1_cal.fits",
+      "reason": "RuntimeError: real bundle build failed (2): usage: build-real-bundle.py [-h] [--fits FITS] [--out OUT]\n                            [--source-png SOURCE_PNG]\n                            [--target-name TARGET_NAME] [--offline]\nbuild-real-bundle.py: error: argument --target-name: expected one argument\n"
+    },
+    {
+      "candidateKey": "ace879da0d73373c5383996dde9b92009b16a75bbfe065de28fc8d9642437906",
+      "dataURI": "mast:JWST/product/jw12578002001_02101_00001_nrcblong_cal.fits",
+      "reason": "RuntimeError: real bundle build failed (2): usage: build-real-bundle.py [-h] [--fits FITS] [--out OUT]\n                            [--source-png SOURCE_PNG]\n                            [--target-name TARGET_NAME] [--offline]\nbuild-real-bundle.py: error: argument --target-name: expected one argument\n"
+    },
+    {
+      "candidateKey": "373c09a761b0da569edb1156d4025f911480b16efac3c13b005ea82e66fd99c0",
+      "dataURI": "mast:JWST/product/jw12578002001_02101_00005_nrcb3_cal.fits",
+      "reason": "RuntimeError: real bundle build failed (2): usage: build-real-bundle.py [-h] [--fits FITS] [--out OUT]\n                            [--source-png SOURCE_PNG]\n                            [--target-name TARGET_NAME] [--offline]\nbuild-real-bundle.py: error: argument --target-name: expected one argument\n"
+    },
+    {
+      "candidateKey": "878f1953f399df05d328e814149fffa7b9f2a4dda21467dc89345982bd257807",
+      "dataURI": "mast:JWST/product/jw12578002001_02101_00001_nrcb2_cal.fits",
+      "reason": "RuntimeError: real bundle build failed (2): usage: build-real-bundle.py [-h] [--fits FITS] [--out OUT]\n                            [--source-png SOURCE_PNG]\n                            [--target-name TARGET_NAME] [--offline]\nbuild-real-bundle.py: error: argument --target-name: expected one argument\n"
+    },
+    {
+      "candidateKey": "ea5f05b41c5c5a594ce1ee78b182655e63e1ed92cb175d10b0e9237ca741cc54",
+      "dataURI": "mast:JWST/product/jw12578002001_02101_00001_nrcb4_cal.fits",
+      "reason": "RuntimeError: real bundle build failed (2): usage: build-real-bundle.py [-h] [--fits FITS] [--out OUT]\n                            [--source-png SOURCE_PNG]\n                            [--target-name TARGET_NAME] [--offline]\nbuild-real-bundle.py: error: argument --target-name: expected one argument\n"
+    }
+  ],
+  "limitations": [
+    "Existing increment-6 status=accepted bundles are treated as pending owner review until an owner-approved decision is appended.",
+    "Products already approved for the same dataURI count toward the monthly target, even if MAST later reports a new revision; revision replacement requires an explicit re-evaluation policy.",
+    "Unknown processing failures are recorded as retryable and are skipped on resume unless --retry-failed is passed.",
+    "This script prepares local accepted bundles only; it does not publish them to Cloudflare R2."
+  ]
+}

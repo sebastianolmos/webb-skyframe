@@ -1,0 +1,192 @@
+{
+  "schemaVersion": "mast-month-product-count-progress-1",
+  "runUtc": "2026-11-29T03:11:36+00:00",
+  "complete": true,
+  "month": "2024-09",
+  "query": {
+    "service": "MAST Observations",
+    "criteria": {
+      "obs_collection": "JWST",
+      "instrument_name": "NIRCAM*",
+      "dataproduct_type": "image",
+      "intentType": "science",
+      "dataRights": "PUBLIC",
+      "t_min": [
+        60554.0,
+        60584.0
+      ]
+    },
+    "dateBasis": "observation exposure start t_min in UTC MJD; response rows are locally assigned to the half-open interval [month start, next-month start)",
+    "productPredicate": "case-insensitive productFilename suffix _cal.fits",
+    "pageSize": 250,
+    "productBatchSize": 100,
+    "pageNumbering": "1-based"
+  },
+  "versions": {
+    "python": "3.13.5",
+    "astroquery": "0.4.11",
+    "astropy": "8.0.3"
+  },
+  "timeoutSeconds": 90,
+  "observationCountReportedByMast": 501,
+  "pagesExpected": 3,
+  "pagesCompleted": [
+    {
+      "page": 1,
+      "rowsReturnedByMAST": 250,
+      "rowsInHalfOpenMonth": 250,
+      "newUniqueObservationGroups": 250
+    },
+    {
+      "page": 2,
+      "rowsReturnedByMAST": 250,
+      "rowsInHalfOpenMonth": 250,
+      "newUniqueObservationGroups": 250
+    },
+    {
+      "page": 3,
+      "rowsReturnedByMAST": 1,
+      "rowsInHalfOpenMonth": 1,
+      "newUniqueObservationGroups": 1
+    }
+  ],
+  "productBatchesCompleted": [
+    {
+      "observationPage": 1,
+      "batchStartOffset": 0,
+      "observationRows": 100,
+      "calProductRows": 3109,
+      "uniqueDataUrisThroughBatch": 3109
+    },
+    {
+      "observationPage": 1,
+      "batchStartOffset": 100,
+      "observationRows": 100,
+      "calProductRows": 3655,
+      "uniqueDataUrisThroughBatch": 3655
+    },
+    {
+      "observationPage": 1,
+      "batchStartOffset": 200,
+      "observationRows": 50,
+      "calProductRows": 5703,
+      "uniqueDataUrisThroughBatch": 5703
+    },
+    {
+      "observationPage": 2,
+      "batchStartOffset": 0,
+      "observationRows": 100,
+      "calProductRows": 5505,
+      "uniqueDataUrisThroughBatch": 11151
+    },
+    {
+      "observationPage": 2,
+      "batchStartOffset": 100,
+      "observationRows": 100,
+      "calProductRows": 6877,
+      "uniqueDataUrisThroughBatch": 12485
+    },
+    {
+      "observationPage": 2,
+      "batchStartOffset": 200,
+      "observationRows": 50,
+      "calProductRows": 8412,
+      "uniqueDataUrisThroughBatch": 14020
+    },
+    {
+      "observationPage": 3,
+      "batchStartOffset": 0,
+      "observationRows": 1,
+      "calProductRows": 4,
+      "uniqueDataUrisThroughBatch": 14024
+    }
+  ],
+  "errors": [],
+  "calProductRowsSeen": 14119,
+  "uniqueDataUris": 14024,
+  "duplicateDataUriRows": 95,
+  "missingDataUriRows": 0,
+  "uniqueObservationGroups": 501,
+  "uniqueObservationIds": 501,
+  "observationRowsReturned": 501,
+  "observationRowsInMonthHalfOpen": 501,
+  "queryRowsMatchMastCount": true,
+  "monthObservationCount": 501,
+  "uniqueCalDataProducts": 14024,
+  "uniqueProductListedBytes": 1554137412480,
+  "productsWithUnknownSize": 0,
+  "uniqueProductsByProductType": {
+    "SCIENCE": 14024
+  },
+  "availableColumns": {
+    "observations": [
+      "calib_level",
+      "dataRights",
+      "dataURL",
+      "dataproduct_type",
+      "em_max",
+      "em_min",
+      "filters",
+      "instrument_name",
+      "intentType",
+      "jpegURL",
+      "mtFlag",
+      "objID",
+      "obs_collection",
+      "obs_id",
+      "obs_title",
+      "obsid",
+      "project",
+      "proposal_id",
+      "proposal_pi",
+      "proposal_type",
+      "provenance_name",
+      "s_dec",
+      "s_ra",
+      "s_region",
+      "sequence_number",
+      "srcDen",
+      "t_exptime",
+      "t_max",
+      "t_min",
+      "t_obs_release",
+      "target_classification",
+      "target_name",
+      "wave_max",
+      "wave_min",
+      "wave_region",
+      "wavelength_region"
+    ],
+    "products": [
+      "calib_level",
+      "dataRights",
+      "dataURI",
+      "dataproduct_type",
+      "description",
+      "filters",
+      "obsID",
+      "obs_collection",
+      "obs_id",
+      "parent_obsid",
+      "productDocumentationURL",
+      "productFilename",
+      "productGroupDescription",
+      "productSubGroupDescription",
+      "productType",
+      "project",
+      "proposal_id",
+      "prvversion",
+      "size",
+      "type"
+    ]
+  },
+  "observationsFile": "observations.jsonl",
+  "observationsFileSha256": "025cd658d7f975889f353e4df95a762dff6718d4b5ef8a033a67fe8df9e38374",
+  "candidateFile": "cal-products.jsonl",
+  "candidateFileSha256": "21d5bdf13864b7b36b02ef5186ef6014586324ea0f108e5e8089b336a073f80e",
+  "limitations": [
+    "Counts are grouped by observation exposure-start month (`t_min`), not by archive publication/release date.",
+    "Product bytes are MAST-listed sizes, not downloaded FITS sizes; no FITS data are downloaded.",
+    "This counts unique calibrated product URIs before FITS validation, visual eligibility and scene completeness checks."
+  ]
+}

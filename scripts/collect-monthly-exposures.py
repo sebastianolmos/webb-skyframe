@@ -225,11 +225,22 @@ def validate_download(path: Path) -> None:
             raise ValueError("calibrated ASDF/GWCS metadata is missing")
 
 
-def process_candidate(month: str, candidate, final_root: Path) -> dict[str, object]:
+def process_candidate(
+    month: str,
+    candidate,
+    final_root: Path,
+    *,
+    fits_root: Path | None = None,
+    bundle_revision_key: str | None = None,
+) -> dict[str, object]:
     obs_id, _mjd, target, uri, filename, expected_bytes = candidate
-    final_bundle = final_root / month / Path(filename).stem
+    bundle_name = Path(filename).stem
+    if bundle_revision_key:
+        bundle_name = f"{bundle_name}-{bundle_revision_key[:12]}"
+    final_bundle = final_root / month / bundle_name
     if final_bundle.exists():
-        local_fits = ROOT / "downloads" / "increment-4" / month / filename
+        local_fits_base = fits_root or ROOT / "downloads" / "increment-4"
+        local_fits = local_fits_base / month / filename
         observation = json.loads((final_bundle / "observation.json").read_text(encoding="utf-8"))
         if not local_fits.is_file() or observation["product"]["uri"] != uri:
             raise FileExistsError(f"Existing evidence does not match the MAST candidate: {final_bundle}")
@@ -285,7 +296,8 @@ def process_candidate(month: str, candidate, final_root: Path) -> dict[str, obje
         if check.get("status") != "PASS" or receipt.get("result") != "PASS":
             raise ValueError("FITS/Horizons verification or card render did not report PASS")
 
-        local_fits_dir = ROOT / "downloads" / "increment-4" / month
+        local_fits_base = fits_root or ROOT / "downloads" / "increment-4"
+        local_fits_dir = local_fits_base / month
         local_fits_dir.mkdir(parents=True, exist_ok=True)
         local_fits = local_fits_dir / filename
         shutil.copy2(fits_path, local_fits)

@@ -1,0 +1,68 @@
+{
+  "schemaVersion": "monthly-random-sampling-run-2",
+  "runUtc": "2026-11-29T11:48:31+00:00",
+  "month": "2023-12",
+  "inventory": {
+    "summary": "docs/evidence/increment-6/inventory/monthly/2023-12/20261129T015955.285119Z/summary.json",
+    "candidateFile": "docs/evidence/increment-6/inventory/monthly/2023-12/20261129T015955.285119Z/cal-products.jsonl",
+    "candidateFileSha256": "5a103b409112500f8114e6f23a73c9532df2f5252bb101f26be7067547ce6089",
+    "candidateProducts": 10326
+  },
+  "selection": {
+    "algorithm": "sha256-rank-v1",
+    "seed": "2ff4fab75422eb897e2a1ad0cd8f9f38",
+    "totalPerMonth": 15,
+    "targetOwnerApproved": 15,
+    "ownerApprovedBefore": 0,
+    "ownerApprovedAfter": 0,
+    "pendingReviewBefore": 0,
+    "pendingReviewAfter": 11,
+    "targetMet": false,
+    "preparedForReviewThisRun": 11,
+    "maxCandidatesThisRun": 100,
+    "processedThisRun": 64,
+    "maxMinutesThisRun": 30.0,
+    "elapsedMinutes": 30.582,
+    "stopReason": "time-limit-before-next-candidate",
+    "visualRejectionsThisRun": 51,
+    "failuresThisRun": 2,
+    "skippedExistingApprovedUris": 0,
+    "skippedPreviouslyProcessedCandidates": 0,
+    "remainingUnprocessedCandidates": 10262
+  },
+  "criteria": {
+    "candidateProduct": "public JWST NIRCam science-image product ending _cal.fits, unique by dataURI",
+    "technical": [
+      "NRC_IMAGE",
+      "2-D SCI",
+      "compatible DQ when present",
+      "ASDF/GWCS",
+      "Horizons ephemeris",
+      "complete offline bundle and repeated render"
+    ],
+    "machineVisualFilterVersion": "visual-filter-1",
+    "ownerReviewRequired": true
+  },
+  "stateFile": "downloads/increment-6/sampling-state/2023-12/state.json",
+  "outcomesFile": "downloads/increment-6/sampling-state/2023-12/outcomes.jsonl",
+  "preparedBundlesRoot": "downloads/increment-6/prepared",
+  "downloadedFitsRoot": "downloads/increment-6/fits",
+  "runErrors": [
+    {
+      "candidateKey": "0496eb8197281f5e2fff9e3ba8dfcf8dbddf83dd97dda029c310180d4a11ed0f",
+      "dataURI": "mast:JWST/product/jw01286008001_17201_00003_nrcalong_cal.fits",
+      "reason": "RuntimeError: independent FITS/Horizons verification failed (1): Traceback (most recent call last):\n  File \"C:\\Users\\sebam\\projects\\webb-skyframe\\scripts\\verify-real-fits.py\", line 175, in <module>\n    main()\n    ~~~~^^\n  File \"C:\\Users\\sebam\\projects\\webb-skyframe\\scripts\\verify-real-fits.py\", line 115, in main\n    raise ValueError(f\"Horizons and FITS OBSGEO differ by {position_delta_km:.3f} km\")\nValueError: Horizons and FITS OBSGEO differ by 1.569 km\n"
+    },
+    {
+      "candidateKey": "2b89d03a47f5b4d5dc6b404a047d31cd0a7ba3811e471cd34aaa2b6c5ff634d0",
+      "dataURI": "mast:JWST/product/jw01286006001_27201_00002_nrca3_cal.fits",
+      "reason": "RuntimeError: independent FITS/Horizons verification failed (1): Traceback (most recent call last):\n  File \"C:\\Users\\sebam\\projects\\webb-skyframe\\scripts\\verify-real-fits.py\", line 175, in <module>\n    main()\n    ~~~~^^\n  File \"C:\\Users\\sebam\\projects\\webb-skyframe\\scripts\\verify-real-fits.py\", line 115, in main\n    raise ValueError(f\"Horizons and FITS OBSGEO differ by {position_delta_km:.3f} km\")\nValueError: Horizons and FITS OBSGEO differ by 1.474 km\n"
+    }
+  ],
+  "limitations": [
+    "Existing increment-6 status=accepted bundles are treated as pending owner review until an owner-approved decision is appended.",
+    "Products already approved for the same dataURI count toward the monthly target, even if MAST later reports a new revision; revision replacement requires an explicit re-evaluation policy.",
+    "Unknown processing failures are recorded as retryable and are skipped on resume unless --retry-failed is passed.",
+    "This script prepares local accepted bundles only; it does not publish them to Cloudflare R2."
+  ]
+}

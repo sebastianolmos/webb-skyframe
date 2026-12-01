@@ -11,6 +11,13 @@
 /downloads/
 /mastDownload/
 
+# Increment-6 raw MAST inventories are reproducible inputs, not review evidence.
+# Keep the checked-in summaries, monthly CSV, digests and decisions instead.
+/docs/evidence/increment-6/inventory/**/observations.jsonl
+/docs/evidence/increment-6/inventory/**/cal-products.jsonl
+/docs/evidence/increment-6/inventory/**/candidates.jsonl
+/docs/evidence/increment-6/inventory/**/progress.json
+
 # Python environments, packages and caches
 __pycache__/
 *.py[cod]

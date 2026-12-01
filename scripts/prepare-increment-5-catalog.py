@@ -82,10 +82,19 @@ def main() -> None:
             raise ValueError(f"{product_id}: observation is not explicitly accepted")
         if observation.get("schemaVersion") != SCHEMA_VERSION:
             raise ValueError(f"{product_id}: unsupported observation schema")
-        if sky.get("schemaVersion") != "resolved-sky-1" or orbit.get("schemaVersion") != "resolved-orbit-1":
+        if sky.get("schemaVersion") != "resolved-sky-1" or orbit.get("schemaVersion") not in {"resolved-orbit-1", "resolved-orbit-2"}:
             raise ValueError(f"{product_id}: missing resolved sky/orbit bundle")
-        if not sky.get("scene", {}).get("figureStars") or not orbit.get("scene", {}).get("webbTrack"):
-            raise ValueError(f"{product_id}: required sky or spacecraft scene data is empty")
+        orbit_scene = orbit.get("scene", {})
+        if not sky.get("scene", {}).get("figureStars") or not all(
+            isinstance(orbit_scene.get(key), list) and len(orbit_scene[key]) == 3
+            for key in ("earth", "moon", "l2", "webb", "pointing")
+        ):
+            raise ValueError(f"{product_id}: required sky or exposure-epoch orbital state is empty")
+        if orbit.get("schemaVersion") == "resolved-orbit-2" and (
+            any(key in orbit_scene for key in ("earthTrack", "earthTrackEpochsJdTdb", "moonTrack", "webbTrack"))
+            or "tracks" in orbit
+        ):
+            raise ValueError(f"{product_id}: resolved-orbit-2 must not contain temporal track data")
 
         source_members = observation.get("members")
         if not isinstance(source_members, dict) or not source_members:

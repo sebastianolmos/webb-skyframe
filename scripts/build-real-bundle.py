@@ -96,11 +96,6 @@ def moving_basis(position: np.ndarray, velocity: np.ndarray) -> tuple[np.ndarray
     return radial, tangent, normal
 
 
-def local_offset_in_reference(offset: np.ndarray, sampled_basis: tuple[np.ndarray, ...], reference_basis: tuple[np.ndarray, ...]) -> np.ndarray:
-    coefficients = np.array([dot(offset, axis) for axis in sampled_basis])
-    return sum((coefficient * axis for coefficient, axis in zip(coefficients, reference_basis, strict=True)), start=np.zeros(3))
-
-
 def query_vectors(target_id: str, epochs_jd_tdb: list[float]) -> list[dict[str, object]]:
     table = Horizons(id=target_id, location="@10", epochs=epochs_jd_tdb).vectors(refplane="ecliptic")
     if len(table) != len(epochs_jd_tdb):
@@ -345,40 +340,72 @@ def main() -> None:
     time_utc = Time(float(science_header["MJD-AVG"]), format="mjd", scale="utc")
     time_tdb = time_utc.tdb
     epoch_jd_tdb = float(time_tdb.jd)
-    earth_epoch = np.linspace(epoch_jd_tdb - 183.0, epoch_jd_tdb + 183.0, 25).tolist()
-    moon_epoch = np.linspace(epoch_jd_tdb - 30.0, epoch_jd_tdb + 30.0, 13).tolist()
-    webb_epoch = np.linspace(epoch_jd_tdb - 90.0, epoch_jd_tdb + 90.0, 19).tolist()
     july_epoch = float(Time("2025-07-01T00:00:00", scale="tdb").jd)
-    all_earth_epochs = sorted(set(earth_epoch + moon_epoch + webb_epoch + [july_epoch, epoch_jd_tdb]))
+    # The published compact diagram uses the physical state at the exposure
+    # epoch. July 2025 is a fixed camera-orientation reference only. Historical
+    # tracks were never rendered, so do not request or persist their date grids.
+    earth_epochs = sorted({july_epoch, epoch_jd_tdb})
+    moon_epochs = [epoch_jd_tdb]
+    webb_epochs = [epoch_jd_tdb]
     horizons_cache_path = out / "horizons-inputs.json"
     expected_queries = {
-        "earth": {"targetId": "399", "epochsJdTdb": all_earth_epochs},
-        "moon": {"targetId": "301", "epochsJdTdb": moon_epoch},
-        "webb": {"targetId": "-170", "epochsJdTdb": webb_epoch},
+        "earth": {"targetId": "399", "epochsJdTdb": earth_epochs},
+        "moon": {"targetId": "301", "epochsJdTdb": moon_epochs},
+        "webb": {"targetId": "-170", "epochsJdTdb": webb_epochs},
     }
     if horizons_cache_path.is_file():
         horizons_cache = json.loads(horizons_cache_path.read_text(encoding="utf-8"))
-        if horizons_cache.get("fitsSha256") != sha256_file(fits_path) or horizons_cache.get("queries") != expected_queries:
-            raise ValueError("Cached Horizons inputs do not match this FITS digest and exact epoch grid")
-        earth_samples = horizons_cache["responses"]["earth"]
-        moon_samples = horizons_cache["responses"]["moon"]
-        webb_samples = horizons_cache["responses"]["webb"]
-        for target_id, epochs, samples in (("399", all_earth_epochs, earth_samples), ("301", moon_epoch, moon_samples), ("-170", webb_epoch, webb_samples)):
+        if horizons_cache.get("fitsSha256") != sha256_file(fits_path):
+            raise ValueError("Cached Horizons inputs do not match this FITS digest")
+        if horizons_cache.get("schemaVersion") == "horizons-vector-inputs-2" and horizons_cache.get("queries") == expected_queries:
+            earth_samples = horizons_cache["responses"]["earth"]
+            moon_samples = horizons_cache["responses"]["moon"]
+            webb_samples = horizons_cache["responses"]["webb"]
+        elif horizons_cache.get("schemaVersion") == "horizons-vector-inputs-1":
+            # Migrate retained v1 bundles offline: select only exact requested
+            # epochs from the old snapshot and discard all unused track rows.
+            old_responses = horizons_cache.get("responses", {})
+            def select_epochs(target: str, epochs: list[float]) -> list[dict[str, object]]:
+                available = old_responses.get(target, [])
+                selected = []
+                for epoch in epochs:
+                    matches = [row for row in available if abs(float(row.get("jdTdb", float("nan"))) - epoch) <= 1e-8]
+                    if not matches:
+                        raise ValueError(f"Legacy Horizons snapshot lacks {target} at required epoch {epoch}")
+                    selected.append(matches[0])
+                return selected
+            earth_samples = select_epochs("earth", earth_epochs)
+            moon_samples = select_epochs("moon", moon_epochs)
+            webb_samples = select_epochs("webb", webb_epochs)
+            horizons_cache = {
+                "schemaVersion": "horizons-vector-inputs-2",
+                "fitsSha256": sha256_file(fits_path),
+                "retrievedUtc": horizons_cache.get("retrievedUtc", "unknown"),
+                "api": horizons_cache.get("api", "https://ssd-api.jpl.nasa.gov/api/horizons.api"),
+                "apiVersion": horizons_cache.get("apiVersion", "1.3"),
+                "query": {"center": "@10", "referencePlane": "ecliptic", "timeScale": "TDB", "corrections": "geometric / NONE", "inputUnits": {"position": "AU", "velocity": "AU/day"}, "outputUnits": {"position": "km", "velocity": "km/s"}, "purpose": "exposure-epoch physical state plus fixed 2025-07-01 camera reference; no temporal tracks", "migratedFrom": "horizons-vector-inputs-1; unused temporal samples discarded"},
+                "queries": expected_queries,
+                "responses": {"earth": earth_samples, "moon": moon_samples, "webb": webb_samples},
+            }
+            write_json(horizons_cache_path, horizons_cache)
+        else:
+            raise ValueError("Cached Horizons inputs have an unsupported schema or epoch grid")
+        for target_id, epochs, samples in (("399", earth_epochs, earth_samples), ("301", moon_epochs, moon_samples), ("-170", webb_epochs, webb_samples)):
             if len(samples) != len(epochs) or any(abs(float(row["jdTdb"]) - epoch) > 1e-8 for row, epoch in zip(samples, epochs, strict=True)):
                 raise ValueError(f"Cached Horizons response for target {target_id} is incomplete or unordered")
     else:
         if args.offline:
             raise FileNotFoundError(f"Offline build needs the retained Horizons input snapshot: {horizons_cache_path}")
-        earth_samples = query_vectors("399", all_earth_epochs)
-        moon_samples = query_vectors("301", moon_epoch)
-        webb_samples = query_vectors("-170", webb_epoch)
+        earth_samples = query_vectors("399", earth_epochs)
+        moon_samples = query_vectors("301", moon_epochs)
+        webb_samples = query_vectors("-170", webb_epochs)
         horizons_cache = {
-            "schemaVersion": "horizons-vector-inputs-1",
+            "schemaVersion": "horizons-vector-inputs-2",
             "fitsSha256": sha256_file(fits_path),
             "retrievedUtc": datetime.now(timezone.utc).isoformat(timespec="seconds"),
             "api": "https://ssd-api.jpl.nasa.gov/api/horizons.api",
             "apiVersion": "1.3",
-            "query": {"center": "@10", "referencePlane": "ecliptic", "timeScale": "TDB", "corrections": "geometric / NONE", "inputUnits": {"position": "AU", "velocity": "AU/day"}, "outputUnits": {"position": "km", "velocity": "km/s"}},
+            "query": {"center": "@10", "referencePlane": "ecliptic", "timeScale": "TDB", "corrections": "geometric / NONE", "inputUnits": {"position": "AU", "velocity": "AU/day"}, "outputUnits": {"position": "km", "velocity": "km/s"}, "purpose": "exposure-epoch physical state plus fixed 2025-07-01 camera reference; no temporal tracks"},
             "queries": expected_queries,
             "responses": {"earth": earth_samples, "moon": moon_samples, "webb": webb_samples},
         }
@@ -393,8 +420,8 @@ def main() -> None:
             raise ValueError(f"Missing Earth reference vector at JD TDB {epoch}") from error
 
     earth_now = earth_at(epoch_jd_tdb)
-    moon_now = next(sample for sample in moon_samples if abs(float(sample["jdTdb"]) - epoch_jd_tdb) < 1e-8)
-    webb_now = next(sample for sample in webb_samples if abs(float(sample["jdTdb"]) - epoch_jd_tdb) < 1e-8)
+    moon_now = moon_samples[0]
+    webb_now = webb_samples[0]
     earth_pos = np.asarray(earth_now["positionKm"], dtype=float)
     earth_vel = np.asarray(earth_now["velocityKmS"], dtype=float)
     camera_ref = np.asarray(earth_at(july_epoch)["positionKm"], dtype=float)
@@ -408,22 +435,6 @@ def main() -> None:
     moon_offset = np.asarray(moon_now["positionKm"], dtype=float) - earth_pos
     webb_offset = np.asarray(webb_now["positionKm"], dtype=float) - l2_now
 
-    moon_scene_track = []
-    for sample in moon_samples:
-        sampled_earth = earth_at(float(sample["jdTdb"]))
-        local = np.asarray(sample["positionKm"], dtype=float) - np.asarray(sampled_earth["positionKm"], dtype=float)
-        ref_local = local_offset_in_reference(local, moving_basis(np.asarray(sampled_earth["positionKm"], dtype=float), np.asarray(sampled_earth["velocityKmS"], dtype=float)), basis_now)
-        moon_scene_track.append((earth_pos + ref_local).tolist())
-
-    webb_scene_track = []
-    for sample in webb_samples:
-        sampled_earth = earth_at(float(sample["jdTdb"]))
-        sampled_earth_pos = np.asarray(sampled_earth["positionKm"], dtype=float)
-        sampled_l2 = sampled_earth_pos + L2_DISTANCE_KM * unit(sampled_earth_pos)
-        local = np.asarray(sample["positionKm"], dtype=float) - sampled_l2
-        ref_local = local_offset_in_reference(local, moving_basis(sampled_earth_pos, np.asarray(sampled_earth["velocityKmS"], dtype=float)), basis_now)
-        webb_scene_track.append((l2_now + ref_local).tolist())
-
     pointing_eq = SkyCoord(center[0] * u.deg, center[1] * u.deg, frame="icrs")
     pointing_ecl = pointing_eq.transform_to(GeocentricMeanEcliptic(equinox=Time("J2000")))
     lon, lat = pointing_ecl.lon.to_value(u.rad), pointing_ecl.lat.to_value(u.rad)
@@ -432,25 +443,18 @@ def main() -> None:
         "kind": "physical",
         "sun": [0.0, 0.0, 0.0],
         "earth": earth_pos.tolist(),
-        "earthTrack": [earth_at(epoch)["positionKm"] for epoch in earth_epoch],
-        "earthTrackEpochsJdTdb": earth_epoch,
         "moon": (earth_pos + moon_offset).tolist(),
         "moonOffset": moon_offset.tolist(),
-        "moonTrack": moon_scene_track,
         "l2": l2_now.tolist(),
         "webb": (l2_now + webb_offset).tolist(),
         "webbOffset": webb_offset.tolist(),
-        "webbTrack": webb_scene_track,
         "pointing": pointing,
         "camera": {"u": camera_u.tolist(), "v": camera_v.tolist(), "referenceEpoch": "2025-07-01T00:00:00 TDB", "obliquityTiltDeg": 25.0},
         "localMagnification": LOCAL_MAGNIFICATION,
     }
     orbit_path = out / "orbit.json"
-    moon_track_rows = [[float(sample["jdTdb"]), *track] for sample, track in zip(moon_samples, moon_scene_track, strict=True)]
-    webb_track_rows = [[float(sample["jdTdb"]), *track] for sample, track in zip(webb_samples, webb_scene_track, strict=True)]
-    earth_track_rows = [[float(epoch), *earth_at(epoch)["positionKm"]] for epoch in earth_epoch]
     write_json(orbit_path, {
-        "schemaVersion": "resolved-orbit-1",
+        "schemaVersion": "resolved-orbit-2",
         "epochJdTdb": epoch_jd_tdb,
         "epochIsotTdb": time_tdb.isot,
         "source": "JPL Horizons API via Astroquery",
@@ -463,18 +467,13 @@ def main() -> None:
         "corrections": "geometric vectors; no light-time or aberration correction",
         "queryInput": {"timeScale": "TDB", "referencePlane": "ecliptic", "rawPositionUnits": "AU", "rawVelocityUnits": "AU/day", "queryCenter": "Sun center (@10)"},
         "l2Method": "radial-1,500,000-km-from-Sun estimate",
-        "tracks": {
-            "earth": {"coverageJdTdb": [earth_epoch[0], earth_epoch[-1]], "cadenceDays": (earth_epoch[-1] - earth_epoch[0]) / (len(earth_epoch) - 1), "samples": earth_track_rows},
-            "moon": {"coverageJdTdb": [moon_epoch[0], moon_epoch[-1]], "cadenceDays": (moon_epoch[-1] - moon_epoch[0]) / (len(moon_epoch) - 1), "samples": moon_track_rows, "offsetFrame": "exposure-epoch RTN about Earth"},
-            "webb": {"coverageJdTdb": [webb_epoch[0], webb_epoch[-1]], "cadenceDays": (webb_epoch[-1] - webb_epoch[0]) / (len(webb_epoch) - 1), "samples": webb_track_rows, "offsetFrame": "exposure-epoch RTN about radial L2"},
-        },
         "state": {"earthVelocityKmS": earth_vel.tolist(), "basisRTN": [axis.tolist() for axis in basis_now], "earth": earth_pos.tolist(), "moon": orbit_scene["moon"], "webb": orbit_scene["webb"], "sun": [0.0, 0.0, 0.0], "l2": l2_now.tolist(), "pointing": pointing, "camera": orbit_scene["camera"]},
         "scene": orbit_scene,
         "fitsEphemeris": {
             "xyzKm": [float(science_header[key]) for key in ("JWST_X", "JWST_Y", "JWST_Z")],
             "frame": str(science_header["REFFRAME"]),
             "epochMjd": float(science_header["EPH_TIME"]),
-            "epochScale": "UTC (EPH_TIME matches UTC MJD-AVG per STScI keyword definition)",
+            "epochScale": "UTC; EPH_TIME is the epoch for the FITS JWST_X/Y/Z and OBSGEO-X/Y/Z values and may differ from image-midpoint MJD-AVG",
             "type": str(science_header["EPH_TYPE"]),
         },
     })
@@ -505,7 +504,7 @@ def main() -> None:
     member_paths = [image_path, sky_path, orbit_path, horizons_cache_path, *(licenses / name for name in ("HYG-Database-LICENSE", "d3-celestial-LICENSE", "HYG-Database-README.md", "d3-celestial-data-README.md"))]
     observation["members"] = {str(path.relative_to(out)).replace("\\", "/"): {"bytes": path.stat().st_size, "sha256": sha256_file(path)} for path in member_paths}
     write_json(obs_path, observation)
-    print(json.dumps({"status": "PASS", "output": str(out), "product": observation["product"], "image": observation["image"], "metrics": metrics, "sky": {"region": region, "overviewStars": len(overview_stars), "detailStars": len(detail_stars), "overviewSegments": len(overview_segments), "detailSegments": len(detail_segments)}, "orbit": {"epochJdTdb": epoch_jd_tdb, "earthTrack": len(orbit_scene["earthTrack"]), "moonTrack": len(moon_scene_track), "webbTrack": len(webb_scene_track)}, "sourcePngMatched": supplied_png_match}, indent=2))
+    print(json.dumps({"status": "PASS", "output": str(out), "product": observation["product"], "image": observation["image"], "metrics": metrics, "sky": {"region": region, "overviewStars": len(overview_stars), "detailStars": len(detail_stars), "overviewSegments": len(overview_segments), "detailSegments": len(detail_segments)}, "orbit": {"epochJdTdb": epoch_jd_tdb, "exposureEpochSamples": {"earth": 1, "moon": 1, "webb": 1}, "cameraReferenceEpochJdTdb": july_epoch}, "sourcePngMatched": supplied_png_match}, indent=2))
 
 
 if __name__ == "__main__":

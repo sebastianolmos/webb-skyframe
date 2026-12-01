@@ -1,0 +1,152 @@
+{
+  "schemaVersion": "mast-month-product-count-progress-1",
+  "runUtc": "2026-11-27T20:29:00+00:00",
+  "complete": true,
+  "month": "2022-11",
+  "query": {
+    "service": "MAST Observations",
+    "criteria": {
+      "obs_collection": "JWST",
+      "instrument_name": "NIRCAM*",
+      "dataproduct_type": "image",
+      "intentType": "science",
+      "dataRights": "PUBLIC",
+      "t_min": [
+        59884.0,
+        59914.0
+      ]
+    },
+    "dateBasis": "observation exposure start t_min in UTC MJD; response rows are locally assigned to the half-open interval [month start, next-month start)",
+    "productPredicate": "case-insensitive productFilename suffix _cal.fits",
+    "pageSize": 250,
+    "productBatchSize": 100,
+    "pageNumbering": "1-based"
+  },
+  "versions": {
+    "python": "3.13.5",
+    "astroquery": "0.4.11",
+    "astropy": "8.0.3"
+  },
+  "timeoutSeconds": 180,
+  "observationCountReportedByMast": 229,
+  "pagesExpected": 1,
+  "pagesCompleted": [
+    {
+      "page": 1,
+      "rowsReturnedByMAST": 229,
+      "rowsInHalfOpenMonth": 229,
+      "newUniqueObservationGroups": 229
+    }
+  ],
+  "productBatchesCompleted": [
+    {
+      "observationPage": 1,
+      "batchStartOffset": 0,
+      "observationRows": 100,
+      "calProductRows": 3975,
+      "uniqueDataUrisThroughBatch": 3968
+    },
+    {
+      "observationPage": 1,
+      "batchStartOffset": 100,
+      "observationRows": 100,
+      "calProductRows": 7389,
+      "uniqueDataUrisThroughBatch": 7382
+    },
+    {
+      "observationPage": 1,
+      "batchStartOffset": 200,
+      "observationRows": 29,
+      "calProductRows": 7477,
+      "uniqueDataUrisThroughBatch": 7470
+    }
+  ],
+  "errors": [],
+  "calProductRowsSeen": 7477,
+  "uniqueDataUris": 7470,
+  "duplicateDataUriRows": 7,
+  "missingDataUriRows": 0,
+  "uniqueObservationGroups": 229,
+  "uniqueObservationIds": 229,
+  "observationRowsReturned": 229,
+  "observationRowsInMonthHalfOpen": 229,
+  "queryRowsMatchMastCount": true,
+  "monthObservationCount": 229,
+  "uniqueCalDataProducts": 7470,
+  "uniqueProductListedBytes": 847821764160,
+  "productsWithUnknownSize": 0,
+  "uniqueProductsByProductType": {
+    "SCIENCE": 7470
+  },
+  "availableColumns": {
+    "observations": [
+      "calib_level",
+      "dataRights",
+      "dataURL",
+      "dataproduct_type",
+      "em_max",
+      "em_min",
+      "filters",
+      "instrument_name",
+      "intentType",
+      "jpegURL",
+      "mtFlag",
+      "objID",
+      "obs_collection",
+      "obs_id",
+      "obs_title",
+      "obsid",
+      "project",
+      "proposal_id",
+      "proposal_pi",
+      "proposal_type",
+      "provenance_name",
+      "s_dec",
+      "s_ra",
+      "s_region",
+      "sequence_number",
+      "srcDen",
+      "t_exptime",
+      "t_max",
+      "t_min",
+      "t_obs_release",
+      "target_classification",
+      "target_name",
+      "wave_max",
+      "wave_min",
+      "wave_region",
+      "wavelength_region"
+    ],
+    "products": [
+      "calib_level",
+      "dataRights",
+      "dataURI",
+      "dataproduct_type",
+      "description",
+      "filters",
+      "obsID",
+      "obs_collection",
+      "obs_id",
+      "parent_obsid",
+      "productDocumentationURL",
+      "productFilename",
+      "productGroupDescription",
+      "productSubGroupDescription",
+      "productType",
+      "project",
+      "proposal_id",
+      "prvversion",
+      "size",
+      "type"
+    ]
+  },
+  "observationsFile": "observations.jsonl",
+  "observationsFileSha256": "50103836b65e1abc80fdbd9ddc8f612eb801a8ad469dcb299cc22c4ef55ed4ce",
+  "candidateFile": "cal-products.jsonl",
+  "candidateFileSha256": "c2af3f4c98158355b024f9ba7441fcd2274bb16bbfd21268ed2e97db4f6fd617",
+  "limitations": [
+    "Counts are grouped by observation exposure-start month (`t_min`), not by archive publication/release date.",
+    "Product bytes are MAST-listed sizes, not downloaded FITS sizes; no FITS data are downloaded.",
+    "This counts unique calibrated product URIs before FITS validation, visual eligibility and scene completeness checks."
+  ]
+}

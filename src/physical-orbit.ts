@@ -5,13 +5,9 @@ export type PhysicalOrbitScene = {
   readonly kind: "physical";
   readonly sun: OrbitVector;
   readonly earth: OrbitVector;
-  readonly earthTrack: readonly OrbitVector[];
-  readonly earthTrackEpochsJdTdb: readonly number[];
   readonly moon: OrbitVector;
-  readonly moonTrack: readonly OrbitVector[];
   readonly l2: OrbitVector;
   readonly webb: OrbitVector;
-  readonly webbTrack: readonly OrbitVector[];
   readonly pointing: OrbitVector;
   readonly camera: { readonly u: OrbitVector; readonly v: OrbitVector };
   readonly localMagnification: number;

@@ -1,0 +1,57 @@
+{
+  "schemaVersion": "monthly-random-sampling-run-2",
+  "runUtc": "2026-11-29T12:14:48+00:00",
+  "month": "2024-01",
+  "inventory": {
+    "summary": "docs/evidence/increment-6/inventory/monthly/2024-01/20261129T021615.061931Z/summary.json",
+    "candidateFile": "docs/evidence/increment-6/inventory/monthly/2024-01/20261129T021615.061931Z/cal-products.jsonl",
+    "candidateFileSha256": "53bb5c8e3904def048941bef432b38b1fc8197223f7ece3984800ce6fb8786f8",
+    "candidateProducts": 8867
+  },
+  "selection": {
+    "algorithm": "sha256-rank-v1",
+    "seed": "4140d46a46d7c2076a79ef83061a7943",
+    "totalPerMonth": 15,
+    "targetOwnerApproved": 15,
+    "ownerApprovedBefore": 0,
+    "ownerApprovedAfter": 0,
+    "pendingReviewBefore": 0,
+    "pendingReviewAfter": 15,
+    "targetMet": false,
+    "preparedForReviewThisRun": 15,
+    "maxCandidatesThisRun": 100,
+    "processedThisRun": 57,
+    "maxMinutesThisRun": 30.0,
+    "elapsedMinutes": 26.221,
+    "stopReason": "review-queue-filled",
+    "visualRejectionsThisRun": 42,
+    "failuresThisRun": 0,
+    "skippedExistingApprovedUris": 0,
+    "skippedPreviouslyProcessedCandidates": 0,
+    "remainingUnprocessedCandidates": 8810
+  },
+  "criteria": {
+    "candidateProduct": "public JWST NIRCam science-image product ending _cal.fits, unique by dataURI",
+    "technical": [
+      "NRC_IMAGE",
+      "2-D SCI",
+      "compatible DQ when present",
+      "ASDF/GWCS",
+      "Horizons ephemeris",
+      "complete offline bundle and repeated render"
+    ],
+    "machineVisualFilterVersion": "visual-filter-1",
+    "ownerReviewRequired": true
+  },
+  "stateFile": "downloads/increment-6/sampling-state/2024-01/state.json",
+  "outcomesFile": "downloads/increment-6/sampling-state/2024-01/outcomes.jsonl",
+  "preparedBundlesRoot": "downloads/increment-6/prepared",
+  "downloadedFitsRoot": "downloads/increment-6/fits",
+  "runErrors": [],
+  "limitations": [
+    "Existing increment-6 status=accepted bundles are treated as pending owner review until an owner-approved decision is appended.",
+    "Products already approved for the same dataURI count toward the monthly target, even if MAST later reports a new revision; revision replacement requires an explicit re-evaluation policy.",
+    "Unknown processing failures are recorded as retryable and are skipped on resume unless --retry-failed is passed.",
+    "This script prepares local accepted bundles only; it does not publish them to Cloudflare R2."
+  ]
+}

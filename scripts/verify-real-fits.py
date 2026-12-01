@@ -96,13 +96,16 @@ def main() -> None:
     # This is a diagnostic only. Header rounding and pipeline conventions can
     # produce a small offset; it is not an image eligibility criterion.
 
-    # Horizons vector epochs are TDB. Convert the local exposure midpoint
-    # MJD-AVG from UTC. JWST TDB-MID/BMIDTIME are barycentric-corrected times
-    # and are not the spacecraft's local midpoint epoch for this vector query.
+    # MJD-AVG is the image's local exposure midpoint and remains the builder's
+    # scene epoch. OBSGEO-X/Y/Z, however, are tagged by the separate EPH_TIME
+    # keyword; compare that header vector to Horizons at its own epoch. They can
+    # differ by tens of seconds, so comparing OBSGEO at MJD-AVG is incorrect.
     time_utc = Time(science["MJD-AVG"], format="mjd", scale=primary["TIMESYS"].lower())
     time_tdb = time_utc.tdb
     epoch_tdb = float(time_tdb.mjd)
-    query = Horizons(id="-170", location="@399", epochs=float(time_tdb.jd))
+    ephemeris_utc = Time(science["EPH_TIME"], format="mjd", scale="utc")
+    ephemeris_tdb = ephemeris_utc.tdb
+    query = Horizons(id="-170", location="@399", epochs=float(ephemeris_tdb.jd))
     vector = query.vectors(refplane="earth")
     horizons_xyz_km = [float(vector[0][axis]) * u.au.to(u.km) for axis in ("x", "y", "z")]
     fits_xyz_km = [float(science[key]) / 1000.0 for key in ("OBSGEO-X", "OBSGEO-Y", "OBSGEO-Z")]
@@ -144,6 +147,10 @@ def main() -> None:
             "mjd_avg_utc": float(science["MJD-AVG"]),
             "mjd_avg_to_tdb_mjd": epoch_tdb,
             "mjd_avg_to_tdb_isot": time_tdb.isot,
+            "fits_ephemeris_epoch_utc_mjd": float(science["EPH_TIME"]),
+            "fits_ephemeris_epoch_tdb_mjd": float(ephemeris_tdb.mjd),
+            "fits_ephemeris_epoch_tdb_isot": ephemeris_tdb.isot,
+            "fits_ephemeris_minus_mjd_avg_seconds": (float(science["EPH_TIME"]) - float(science["MJD-AVG"])) * 86400.0,
             "barycentric_tdb_mid_header_mjd": float(science["TDB-MID"]),
             "barycentric_correction_seconds": float(primary["BARTDELT"]),
         },
@@ -157,7 +164,8 @@ def main() -> None:
             "fits_obsgeo_xyz_km": fits_xyz_km,
             "component_delta_horizons_minus_fits_km": component_delta_km,
             "vector_delta_norm_km": position_delta_km,
-            "note": "Within 1 km after converting local MJD-AVG UTC to TDB; barycentric TDB-MID is retained separately.",
+            "comparisonEpoch": "SCI EPH_TIME UTC converted to TDB (OBSGEO-X/Y/Z ephemeris epoch)",
+            "note": "FITS OBSGEO matches Horizons at EPH_TIME within 1 km. The image midpoint MJD-AVG is retained separately for the rendered exposure-time state; barycentric TDB-MID is not substituted.",
         },
     }
     print(json.dumps(result, indent=2))

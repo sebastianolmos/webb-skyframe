@@ -30,8 +30,10 @@ if (sky.catalog.figures.selectedFeatures.length !== 1 || sky.catalog.figures.sel
 if (sky.scene.detail.sizeDeg.some((value) => value < 4.9 || value > 5.1)) {
   throw new Error("The real local reference view must stay at its documented moderate five-degree span");
 }
-if (!orbit.scene.earthTrackEpochsJdTdb || orbit.scene.earthTrackEpochsJdTdb.length !== orbit.scene.earthTrack.length || !orbit.scene.moonTrack.length || !orbit.scene.webbTrack.length) {
-  throw new Error("The real location/orbit panel requires the time-tagged Horizons trajectories");
+if (!['resolved-orbit-1', 'resolved-orbit-2'].includes(orbit.schemaVersion) ||
+    !orbit.scene || orbit.scene.kind !== "physical" ||
+    ![orbit.scene.earth, orbit.scene.moon, orbit.scene.l2, orbit.scene.webb, orbit.scene.pointing].every((vector) => Array.isArray(vector) && vector.length === 3 && vector.every(Number.isFinite))) {
+  throw new Error("The real location/orbit panel requires the resolved exposure-epoch Horizons state");
 }
 const image = fs.readFileSync(path.join(bundle, observation.image.key));
 const photoDataUrl = `data:image/png;base64,${image.toString("base64")}`;

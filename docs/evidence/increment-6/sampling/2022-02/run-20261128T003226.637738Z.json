@@ -1,0 +1,154 @@
+{
+  "schemaVersion": "monthly-random-sampling-run-1",
+  "runUtc": "2026-11-28T00:32:26+00:00",
+  "month": "2022-02",
+  "inventory": {
+    "summary": "docs/evidence/increment-6/inventory/monthly/2022-02/20261127T191011.640554Z/summary.json",
+    "candidateFile": "docs/evidence/increment-6/inventory/monthly/2022-02/20261127T191011.640554Z/cal-products.jsonl",
+    "candidateFileSha256": "502233daaa77c807006ec62876b97ac12eae0d72bca6ff0410c95e9049aedcbc",
+    "candidateProducts": 2065
+  },
+  "selection": {
+    "algorithm": "sha256-rank-v1",
+    "seed": "a4718be17bd61c4e2fc9ee992e21f80e",
+    "totalPerMonth": 10,
+    "targetAccepted": 1,
+    "acceptedBefore": 0,
+    "acceptedAfter": 0,
+    "targetMet": false,
+    "acceptedThisRun": 0,
+    "maxCandidatesThisRun": 20,
+    "processedThisRun": 20,
+    "maxMinutesThisRun": 30,
+    "elapsedMinutes": 0.002,
+    "stopReason": "candidate-limit",
+    "visualRejectionsThisRun": 0,
+    "failuresThisRun": 20,
+    "skippedExistingAcceptedUris": 0,
+    "skippedPreviouslyProcessedCandidates": 28,
+    "remainingUnprocessedCandidates": 2017
+  },
+  "criteria": {
+    "candidateProduct": "public JWST NIRCam science-image product ending _cal.fits, unique by dataURI",
+    "technical": [
+      "NRC_IMAGE",
+      "2-D SCI",
+      "compatible DQ when present",
+      "ASDF/GWCS",
+      "Horizons ephemeris",
+      "complete offline bundle and repeated render"
+    ],
+    "visualFilterVersion": "visual-filter-1"
+  },
+  "stateFile": "downloads/increment-6/sampling-state/2022-02/state.json",
+  "outcomesFile": "downloads/increment-6/sampling-state/2022-02/outcomes.jsonl",
+  "preparedBundlesRoot": "downloads/increment-6/prepared",
+  "downloadedFitsRoot": "downloads/increment-6/fits",
+  "runErrors": [
+    {
+      "candidateKey": "c2852b9a04d18deef39a43da3ff725d85a316b7691f1145d178503a3b05c6894",
+      "dataURI": "mast:JWST/product/jw01134001003_02105_00001_nrcalong_cal.fits",
+      "reason": "ConnectionError: HTTPSConnectionPool(host='mast.stsci.edu', port=443): Max retries exceeded with url: /api/v0.1/Download/file?uri=mast:JWST/product/jw01134001003_02105_00001_nrcalong_cal.fits (Caused by NewConnectionError(\"HTTPSConnection(host='mast.stsci.edu', port=443): Failed to establish a new connection: [WinError 10013] An attempt was made to access a socket in a way forbidden by its access permissions\"))"
+    },
+    {
+      "candidateKey": "a287dde61b94315fabd5f49a63273880718ef308bc386f20a0719a7f706af5d3",
+      "dataURI": "mast:JWST/product/jw01134001017_03107_00001_nrcblong_cal.fits",
+      "reason": "ConnectionError: HTTPSConnectionPool(host='mast.stsci.edu', port=443): Max retries exceeded with url: /api/v0.1/Download/file?uri=mast:JWST/product/jw01134001017_03107_00001_nrcblong_cal.fits (Caused by NewConnectionError(\"HTTPSConnection(host='mast.stsci.edu', port=443): Failed to establish a new connection: [WinError 10013] An attempt was made to access a socket in a way forbidden by its access permissions\"))"
+    },
+    {
+      "candidateKey": "ce910d466486b6722fb393f1465671533d2fa3589bcee6ce92aa9d2ce68a39cb",
+      "dataURI": "mast:JWST/product/jw01134001010_03105_00001_nrcb4_cal.fits",
+      "reason": "ConnectionError: HTTPSConnectionPool(host='mast.stsci.edu', port=443): Max retries exceeded with url: /api/v0.1/Download/file?uri=mast:JWST/product/jw01134001010_03105_00001_nrcb4_cal.fits (Caused by NewConnectionError(\"HTTPSConnection(host='mast.stsci.edu', port=443): Failed to establish a new connection: [WinError 10013] An attempt was made to access a socket in a way forbidden by its access permissions\"))"
+    },
+    {
+      "candidateKey": "74edee85049cbcb0c3859e08c5aa374c45427c129d98ed3e8b8d8d6701888912",
+      "dataURI": "mast:JWST/product/jw01058102001_02103_00001_nrca3_cal.fits",
+      "reason": "ConnectionError: HTTPSConnectionPool(host='mast.stsci.edu', port=443): Max retries exceeded with url: /api/v0.1/Download/file?uri=mast:JWST/product/jw01058102001_02103_00001_nrca3_cal.fits (Caused by NewConnectionError(\"HTTPSConnection(host='mast.stsci.edu', port=443): Failed to establish a new connection: [WinError 10013] An attempt was made to access a socket in a way forbidden by its access permissions\"))"
+    },
+    {
+      "candidateKey": "32e61e535cc3b5dc13448e1b49c744bfe1aed2890db34df12813734c4d6209d4",
+      "dataURI": "mast:JWST/product/jw01134001005_02101_00001_nrcb2_cal.fits",
+      "reason": "ConnectionError: HTTPSConnectionPool(host='mast.stsci.edu', port=443): Max retries exceeded with url: /api/v0.1/Download/file?uri=mast:JWST/product/jw01134001005_02101_00001_nrcb2_cal.fits (Caused by NewConnectionError(\"HTTPSConnection(host='mast.stsci.edu', port=443): Failed to establish a new connection: [WinError 10013] An attempt was made to access a socket in a way forbidden by its access permissions\"))"
+    },
+    {
+      "candidateKey": "d0fd0d117619947cb0d29dc39b1685662b3d53d092b72db16394ef22c4979dc5",
+      "dataURI": "mast:JWST/product/jw01058311001_02108_00001_nrcb2_cal.fits",
+      "reason": "ConnectionError: HTTPSConnectionPool(host='mast.stsci.edu', port=443): Max retries exceeded with url: /api/v0.1/Download/file?uri=mast:JWST/product/jw01058311001_02108_00001_nrcb2_cal.fits (Caused by NewConnectionError(\"HTTPSConnection(host='mast.stsci.edu', port=443): Failed to establish a new connection: [WinError 10013] An attempt was made to access a socket in a way forbidden by its access permissions\"))"
+    },
+    {
+      "candidateKey": "cf59045f6cb168bec9f18db077f1400d3723b0da0b6e08d183c7e4e6f5fb244a",
+      "dataURI": "mast:JWST/product/jw01057009001_02101_00001_nrcb4_cal.fits",
+      "reason": "ConnectionError: HTTPSConnectionPool(host='mast.stsci.edu', port=443): Max retries exceeded with url: /api/v0.1/Download/file?uri=mast:JWST/product/jw01057009001_02101_00001_nrcb4_cal.fits (Caused by NewConnectionError(\"HTTPSConnection(host='mast.stsci.edu', port=443): Failed to establish a new connection: [WinError 10013] An attempt was made to access a socket in a way forbidden by its access permissions\"))"
+    },
+    {
+      "candidateKey": "3cf876b69a995927f891b6c7e06e7e1e94cb72a0c2a0343f1f795f0c3c8aecf1",
+      "dataURI": "mast:JWST/product/jw01134001012_03105_00001_nrcb3_cal.fits",
+      "reason": "ConnectionError: HTTPSConnectionPool(host='mast.stsci.edu', port=443): Max retries exceeded with url: /api/v0.1/Download/file?uri=mast:JWST/product/jw01134001012_03105_00001_nrcb3_cal.fits (Caused by NewConnectionError(\"HTTPSConnection(host='mast.stsci.edu', port=443): Failed to establish a new connection: [WinError 10013] An attempt was made to access a socket in a way forbidden by its access permissions\"))"
+    },
+    {
+      "candidateKey": "9c6ccd26f4665d87d89e221185e32cbfc48d26297f501128b80043a076f529fb",
+      "dataURI": "mast:JWST/product/jw01137009001_03101_00001_nrcblong_cal.fits",
+      "reason": "ConnectionError: HTTPSConnectionPool(host='mast.stsci.edu', port=443): Max retries exceeded with url: /api/v0.1/Download/file?uri=mast:JWST/product/jw01137009001_03101_00001_nrcblong_cal.fits (Caused by NewConnectionError(\"HTTPSConnection(host='mast.stsci.edu', port=443): Failed to establish a new connection: [WinError 10013] An attempt was made to access a socket in a way forbidden by its access permissions\"))"
+    },
+    {
+      "candidateKey": "e12d452de64a884a6ac3ab74b49e177d85d6d5702b90db42a776066ec0f70945",
+      "dataURI": "mast:JWST/product/jw01134008001_02101_00001_nrcb2_cal.fits",
+      "reason": "ConnectionError: HTTPSConnectionPool(host='mast.stsci.edu', port=443): Max retries exceeded with url: /api/v0.1/Download/file?uri=mast:JWST/product/jw01134008001_02101_00001_nrcb2_cal.fits (Caused by NewConnectionError(\"HTTPSConnection(host='mast.stsci.edu', port=443): Failed to establish a new connection: [WinError 10013] An attempt was made to access a socket in a way forbidden by its access permissions\"))"
+    },
+    {
+      "candidateKey": "d383a5a0512ad405c43bfdacfd03d4df30153b1916051280ff8011744913b361",
+      "dataURI": "mast:JWST/product/jw01134013001_02101_00001_nrcb2_cal.fits",
+      "reason": "ConnectionError: HTTPSConnectionPool(host='mast.stsci.edu', port=443): Max retries exceeded with url: /api/v0.1/Download/file?uri=mast:JWST/product/jw01134013001_02101_00001_nrcb2_cal.fits (Caused by NewConnectionError(\"HTTPSConnection(host='mast.stsci.edu', port=443): Failed to establish a new connection: [WinError 10013] An attempt was made to access a socket in a way forbidden by its access permissions\"))"
+    },
+    {
+      "candidateKey": "bf832e3ed5d41b54020566544e75ef9e93da699ba4aa70c1d0b06b7b777130f0",
+      "dataURI": "mast:JWST/product/jw01134001027_03103_00001_nrca4_cal.fits",
+      "reason": "ConnectionError: HTTPSConnectionPool(host='mast.stsci.edu', port=443): Max retries exceeded with url: /api/v0.1/Download/file?uri=mast:JWST/product/jw01134001027_03103_00001_nrca4_cal.fits (Caused by NewConnectionError(\"HTTPSConnection(host='mast.stsci.edu', port=443): Failed to establish a new connection: [WinError 10013] An attempt was made to access a socket in a way forbidden by its access permissions\"))"
+    },
+    {
+      "candidateKey": "b71b85b7c33c9e52601f888f39940e90f24188c61c45317b2e3aaf312b5bf717",
+      "dataURI": "mast:JWST/product/jw01134001005_02107_00001_nrca4_cal.fits",
+      "reason": "ConnectionError: HTTPSConnectionPool(host='mast.stsci.edu', port=443): Max retries exceeded with url: /api/v0.1/Download/file?uri=mast:JWST/product/jw01134001005_02107_00001_nrca4_cal.fits (Caused by NewConnectionError(\"HTTPSConnection(host='mast.stsci.edu', port=443): Failed to establish a new connection: [WinError 10013] An attempt was made to access a socket in a way forbidden by its access permissions\"))"
+    },
+    {
+      "candidateKey": "ec2ecb3697ab81d5d92a6954b6c10447476d5947eeb4a4abca2604d4e9c510ed",
+      "dataURI": "mast:JWST/product/jw01058307001_02102_00001_nrca1_cal.fits",
+      "reason": "ConnectionError: HTTPSConnectionPool(host='mast.stsci.edu', port=443): Max retries exceeded with url: /api/v0.1/Download/file?uri=mast:JWST/product/jw01058307001_02102_00001_nrca1_cal.fits (Caused by NewConnectionError(\"HTTPSConnection(host='mast.stsci.edu', port=443): Failed to establish a new connection: [WinError 10013] An attempt was made to access a socket in a way forbidden by its access permissions\"))"
+    },
+    {
+      "candidateKey": "24ee5d6e33b179a097cafa686ccbd315bc677a05bc0c6455bb13f4fe0c47e979",
+      "dataURI": "mast:JWST/product/jw01058103001_02101_00001_nrcb4_cal.fits",
+      "reason": "ConnectionError: HTTPSConnectionPool(host='mast.stsci.edu', port=443): Max retries exceeded with url: /api/v0.1/Download/file?uri=mast:JWST/product/jw01058103001_02101_00001_nrcb4_cal.fits (Caused by NewConnectionError(\"HTTPSConnection(host='mast.stsci.edu', port=443): Failed to establish a new connection: [WinError 10013] An attempt was made to access a socket in a way forbidden by its access permissions\"))"
+    },
+    {
+      "candidateKey": "7d948e4c77418f71330c717bdd95717169bc21c678d9e9a7644504ed91c4ac87",
+      "dataURI": "mast:JWST/product/jw01134001032_02105_00001_nrcb1_cal.fits",
+      "reason": "ConnectionError: HTTPSConnectionPool(host='mast.stsci.edu', port=443): Max retries exceeded with url: /api/v0.1/Download/file?uri=mast:JWST/product/jw01134001032_02105_00001_nrcb1_cal.fits (Caused by NewConnectionError(\"HTTPSConnection(host='mast.stsci.edu', port=443): Failed to establish a new connection: [WinError 10013] An attempt was made to access a socket in a way forbidden by its access permissions\"))"
+    },
+    {
+      "candidateKey": "5f81cdf621102722e210e7a0e0b963e471f11a043b1e2b1f653bd90a7d197d41",
+      "dataURI": "mast:JWST/product/jw01135002001_02103_00001_nrcb1_cal.fits",
+      "reason": "ConnectionError: HTTPSConnectionPool(host='mast.stsci.edu', port=443): Max retries exceeded with url: /api/v0.1/Download/file?uri=mast:JWST/product/jw01135002001_02103_00001_nrcb1_cal.fits (Caused by NewConnectionError(\"HTTPSConnection(host='mast.stsci.edu', port=443): Failed to establish a new connection: [WinError 10013] An attempt was made to access a socket in a way forbidden by its access permissions\"))"
+    },
+    {
+      "candidateKey": "0861d4413e0408524322f7d2cb460d933a6236138984f5481d4a3e35a99c9308",
+      "dataURI": "mast:JWST/product/jw01134001014_03101_00001_nrcb4_cal.fits",
+      "reason": "ConnectionError: HTTPSConnectionPool(host='mast.stsci.edu', port=443): Max retries exceeded with url: /api/v0.1/Download/file?uri=mast:JWST/product/jw01134001014_03101_00001_nrcb4_cal.fits (Caused by NewConnectionError(\"HTTPSConnection(host='mast.stsci.edu', port=443): Failed to establish a new connection: [WinError 10013] An attempt was made to access a socket in a way forbidden by its access permissions\"))"
+    },
+    {
+      "candidateKey": "7a4477aebec7109980eb68758d774952c8ee74e8fb3fc0c39d8289c6dbe8e2d8",
+      "dataURI": "mast:JWST/product/jw01134001011_03107_00001_nrcb3_cal.fits",
+      "reason": "ConnectionError: HTTPSConnectionPool(host='mast.stsci.edu', port=443): Max retries exceeded with url: /api/v0.1/Download/file?uri=mast:JWST/product/jw01134001011_03107_00001_nrcb3_cal.fits (Caused by NewConnectionError(\"HTTPSConnection(host='mast.stsci.edu', port=443): Failed to establish a new connection: [WinError 10013] An attempt was made to access a socket in a way forbidden by its access permissions\"))"
+    },
+    {
+      "candidateKey": "025aeae3602d8def02f7bd81c43c8f62cebd7d8e6408374788088c5f425a54d1",
+      "dataURI": "mast:JWST/product/jw01134001036_03103_00001_nrcblong_cal.fits",
+      "reason": "ConnectionError: HTTPSConnectionPool(host='mast.stsci.edu', port=443): Max retries exceeded with url: /api/v0.1/Download/file?uri=mast:JWST/product/jw01134001036_03103_00001_nrcblong_cal.fits (Caused by NewConnectionError(\"HTTPSConnection(host='mast.stsci.edu', port=443): Failed to establish a new connection: [WinError 10013] An attempt was made to access a socket in a way forbidden by its access permissions\"))"
+    }
+  ],
+  "limitations": [
+    "Products already accepted for the same dataURI count toward the monthly target, even if MAST later reports a new revision; revision replacement requires an explicit re-evaluation policy.",
+    "Unknown processing failures are recorded as retryable and are skipped on resume unless --retry-failed is passed.",
+    "This script prepares local accepted bundles only; it does not publish them to Cloudflare R2."
+  ]
+}

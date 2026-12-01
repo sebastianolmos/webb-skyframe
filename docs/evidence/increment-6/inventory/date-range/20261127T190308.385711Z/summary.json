@@ -1,0 +1,217 @@
+{
+  "schemaVersion": "mast-date-range-progress-1",
+  "runUtc": "2026-11-27T19:03:08+00:00",
+  "complete": true,
+  "query": {
+    "service": "MAST Observations",
+    "criteria": {
+      "obs_collection": "JWST",
+      "instrument_name": "NIRCAM*",
+      "dataproduct_type": "image",
+      "intentType": "science",
+      "dataRights": "PUBLIC"
+    },
+    "pageSize": 5000,
+    "pageNumbering": "1-based"
+  },
+  "versions": {
+    "python": "3.13.5",
+    "astroquery": "0.4.11",
+    "astropy": "8.0.3"
+  },
+  "timeoutSeconds": 90,
+  "observationCountReportedByMast": 61550,
+  "pagesExpected": 13,
+  "pagesCompleted": [
+    {
+      "page": 1,
+      "rowsReturned": 5000,
+      "newUniqueGroups": 5000
+    },
+    {
+      "page": 2,
+      "rowsReturned": 5000,
+      "newUniqueGroups": 5000
+    },
+    {
+      "page": 3,
+      "rowsReturned": 5000,
+      "newUniqueGroups": 5000
+    },
+    {
+      "page": 4,
+      "rowsReturned": 5000,
+      "newUniqueGroups": 5000
+    },
+    {
+      "page": 5,
+      "rowsReturned": 5000,
+      "newUniqueGroups": 5000
+    },
+    {
+      "page": 6,
+      "rowsReturned": 5000,
+      "newUniqueGroups": 5000
+    },
+    {
+      "page": 7,
+      "rowsReturned": 5000,
+      "newUniqueGroups": 5000
+    },
+    {
+      "page": 8,
+      "rowsReturned": 5000,
+      "newUniqueGroups": 5000
+    },
+    {
+      "page": 9,
+      "rowsReturned": 5000,
+      "newUniqueGroups": 5000
+    },
+    {
+      "page": 10,
+      "rowsReturned": 5000,
+      "newUniqueGroups": 5000
+    },
+    {
+      "page": 11,
+      "rowsReturned": 5000,
+      "newUniqueGroups": 5000
+    },
+    {
+      "page": 12,
+      "rowsReturned": 5000,
+      "newUniqueGroups": 5000
+    },
+    {
+      "page": 13,
+      "rowsReturned": 1550,
+      "newUniqueGroups": 1550
+    }
+  ],
+  "errors": [],
+  "uniqueObservationGroups": 61550,
+  "uniqueObservationIds": 61550,
+  "rowsMatchMastCount": true,
+  "missingExposureStartRows": 9042,
+  "missingObservationReleaseDateRows": 61550,
+  "dateRange": {
+    "exposureStart": {
+      "field": "t_min (UTC MJD)",
+      "earliest": "2022-02-02",
+      "latest": "2026-11-24"
+    },
+    "observationReleaseDate": {
+      "field": "obs_release_date",
+      "earliest": null,
+      "latest": null
+    }
+  },
+  "observationCountsByMonth": {
+    "exposureStart_t_min_UTC": {
+      "2022-02": 1880,
+      "2022-03": 154,
+      "2022-04": 325,
+      "2022-05": 563,
+      "2022-06": 365,
+      "2022-07": 451,
+      "2022-08": 364,
+      "2022-09": 794,
+      "2022-10": 282,
+      "2022-11": 229,
+      "2022-12": 203,
+      "2023-01": 414,
+      "2023-02": 478,
+      "2023-03": 1027,
+      "2023-04": 1515,
+      "2023-05": 416,
+      "2023-06": 807,
+      "2023-07": 1768,
+      "2023-08": 3106,
+      "2023-09": 1313,
+      "2023-10": 1847,
+      "2023-11": 1026,
+      "2023-12": 1321,
+      "2024-01": 1784,
+      "2024-02": 689,
+      "2024-03": 657,
+      "2024-04": 1642,
+      "2024-05": 2557,
+      "2024-06": 1976,
+      "2024-07": 4009,
+      "2024-08": 1953,
+      "2024-09": 501,
+      "2024-10": 1716,
+      "2024-11": 1748,
+      "2024-12": 703,
+      "2025-01": 542,
+      "2025-02": 648,
+      "2025-03": 756,
+      "2025-04": 1739,
+      "2025-05": 818,
+      "2025-06": 462,
+      "2025-07": 1357,
+      "2025-08": 526,
+      "2025-09": 855,
+      "2025-10": 294,
+      "2025-11": 216,
+      "2025-12": 103,
+      "2026-01": 106,
+      "2026-02": 224,
+      "2026-03": 87,
+      "2026-04": 42,
+      "2026-05": 136,
+      "2026-06": 437,
+      "2026-07": 28,
+      "2026-08": 58,
+      "2026-09": 675,
+      "2026-10": 715,
+      "2026-11": 1101
+    },
+    "observationReleaseDate": {}
+  },
+  "availableColumns": [
+    "calib_level",
+    "dataRights",
+    "dataURL",
+    "dataproduct_type",
+    "em_max",
+    "em_min",
+    "filters",
+    "instrument_name",
+    "intentType",
+    "jpegURL",
+    "mtFlag",
+    "objID",
+    "obs_collection",
+    "obs_id",
+    "obs_title",
+    "obsid",
+    "project",
+    "proposal_id",
+    "proposal_pi",
+    "proposal_type",
+    "provenance_name",
+    "s_dec",
+    "s_ra",
+    "s_region",
+    "sequence_number",
+    "srcDen",
+    "t_exptime",
+    "t_max",
+    "t_min",
+    "t_obs_release",
+    "target_classification",
+    "target_name",
+    "wave_max",
+    "wave_min",
+    "wave_region",
+    "wavelength_region"
+  ],
+  "observationsFile": "observations.jsonl",
+  "observationsFileSha256": "a7d48f8437c3c792ada36ce3e9bb2960d1ccf90d0e9cb01000fca6b86e111929",
+  "limitations": [
+    "This stage counts observation records only; it does not enumerate product files or count unique _cal.fits dataURIs.",
+    "obs_release_date is the MAST observation release-date field, not a verified first-public-download timestamp for each calibrated file."
+  ]
+}

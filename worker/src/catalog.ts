@@ -9,7 +9,9 @@ const HASH_PATTERN = /^[a-f0-9]{64}$/;
 const GENERATION_PATTERN = /^[a-z0-9][a-z0-9._-]{0,99}$/;
 const OBJECT_KEY_PATTERN = /^(?:observation|photo|sky|orbit)\/[a-z0-9][a-z0-9_-]{0,99}\/[a-f0-9]{64}\/[A-Za-z0-9._-]{1,80}$/;
 const MAX_POINTER_BYTES = 16_384;
-const MAX_MANIFEST_BYTES = 1_000_000;
+// The first prepared monthly catalog has 807 entries and a 1.47 MB manifest.
+// Keep headroom for bounded catalog growth while rejecting unbounded pointers.
+const MAX_MANIFEST_BYTES = 4_000_000;
 const MAX_RESOURCE_BYTES = 8_000_000;
 const CARD_CACHE_CONTROL = "public, max-age=86400, s-maxage=86400, immutable";
 
@@ -184,11 +186,26 @@ export async function renderCatalogEntry(env: CatalogEnv, entry: CatalogEntry): 
   const orbitBundle = parseJson(orbitBytes);
   const skyScene = skyBundle.scene;
   const orbitScene = orbitBundle.scene;
+  const orbitVersion = orbitBundle.schemaVersion;
+  const validOrbitVersion = orbitVersion === "resolved-orbit-1" || orbitVersion === "resolved-orbit-2";
+  const legacyOrbitTracksValid = orbitVersion !== "resolved-orbit-1" || (
+    isTupleList(orbitScene?.earthTrack, 3, 2) &&
+    isTupleList(orbitScene?.moonTrack, 3, 2) &&
+    isTupleList(orbitScene?.webbTrack, 3, 2) &&
+    Array.isArray(orbitScene?.earthTrackEpochsJdTdb) &&
+    orbitScene.earthTrackEpochsJdTdb.length === orbitScene.earthTrack.length &&
+    orbitScene.earthTrackEpochsJdTdb.every((epoch: unknown) => typeof epoch === "number" && Number.isFinite(epoch))
+  );
+  const instantOrbitOnly = orbitVersion !== "resolved-orbit-2" || (
+    !("earthTrack" in (orbitScene ?? {})) && !("moonTrack" in (orbitScene ?? {})) &&
+    !("webbTrack" in (orbitScene ?? {})) && !("earthTrackEpochsJdTdb" in (orbitScene ?? {})) &&
+    !("tracks" in orbitBundle)
+  );
   if (observation.schemaVersion !== "real-exposure-1" || observation.product?.id !== entry.id ||
       observation.metrics?.accepted !== true || observation.metrics?.filterVersion !== "visual-filter-1" ||
       observation.image?.format !== "image/png" || !Array.isArray(observation.image.size) ||
       observation.versions?.render !== entry.versions.render ||
-      skyBundle.schemaVersion !== "resolved-sky-1" || orbitBundle.schemaVersion !== "resolved-orbit-1" ||
+      skyBundle.schemaVersion !== "resolved-sky-1" || !validOrbitVersion ||
       !isTuple(skyScene?.center, 2) || !isTupleList(skyScene?.footprint, 2, 4) || skyScene.footprint.length !== 4 ||
       !isSegmentList(skyScene?.figureEdges) || !isTupleList(skyScene?.figureStars, 2, 1) ||
       !isTupleList(skyScene?.overviewStars, 3) || !isRecord(skyScene?.detail) ||
@@ -198,11 +215,7 @@ export async function renderCatalogEntry(env: CatalogEnv, entry: CatalogEntry): 
       orbitScene?.kind !== "physical" || !isTuple(orbitScene.sun, 3) || !isTuple(orbitScene.earth, 3) ||
       !isTuple(orbitScene.moon, 3) || !isTuple(orbitScene.l2, 3) || !isTuple(orbitScene.webb, 3) ||
       !isTuple(orbitScene.pointing, 3) || !isRecord(orbitScene.camera) || !isTuple(orbitScene.camera.u, 3) ||
-      !isTuple(orbitScene.camera.v, 3) || !isTupleList(orbitScene.earthTrack, 3, 2) ||
-      !isTupleList(orbitScene.moonTrack, 3, 2) || !isTupleList(orbitScene.webbTrack, 3, 2) ||
-      !Array.isArray(orbitScene.earthTrackEpochsJdTdb) ||
-      orbitScene.earthTrackEpochsJdTdb.length !== orbitScene.earthTrack.length ||
-      !orbitScene.earthTrackEpochsJdTdb.every((epoch: unknown) => typeof epoch === "number" && Number.isFinite(epoch)) ||
+      !isTuple(orbitScene.camera.v, 3) || !legacyOrbitTracksValid || !instantOrbitOnly ||
       typeof orbitScene.localMagnification !== "number" || !Number.isFinite(orbitScene.localMagnification) ||
       typeof skyBundle.region !== "string" || skyBundle.region.length < 1) {
     throw new Error("Published card dependencies do not form a complete real scene");
