@@ -1,6 +1,6 @@
 # GitHub Actions setup for monthly card publication
 
-**Status: prepared, not yet configured or exercised.** The workflow source is `.github/workflows/monthly-card.yml`. Do not enable its schedule until a manual run has prepared, reviewed and published one card successfully.
+**Status: configured and owner-accepted for manual publication (2026-12-01).** The owner completed a manual run through preparation, preview review, approval, R2 publication and state persistence, then opened the newest versioned card URL and confirmed the rendered card. The workflow source is `.github/workflows/monthly-card.yml`. The scheduled trigger is configured but remains gated by `ENABLE_COLLECTOR_SCHEDULE`; a scheduled execution has not been claimed as tested.
 
 ## Repository variables
 
@@ -45,6 +45,6 @@ Create a second environment named **`collector-state`** with no required reviewe
 3. When preparation completes, open the artifact from the run summary and inspect the source photo and rendered card. Approve the `catalog-publish` deployment to publish; reject it to record the decision and leave the live pointer unchanged.
 4. Check the publication receipt and live catalog response. Only then set `ENABLE_COLLECTOR_SCHEDULE=true`.
 
-Scheduled runs use the same defaults: try up to five candidates in the current UTC exposure month, then the previous month if no eligible candidate is prepared, with a 10 km Horizons/FITS OBSGEO threshold. The tolerance is compared at MJD-AVG and is recorded in each successful FITS verification result. Each month is bounded to 25 minutes; the preparation job timeout is 90 minutes. The schedule is Monday and Wednesday at 15:17 UTC. GitHub scheduled runs can be delayed, so the manual button remains available. Automatic retention deletion is not part of this workflow; implement and verify it under increment 7 before enabling a storage-cap cleanup action.
+Scheduled runs use the same defaults: try up to five candidates in the current UTC exposure month, then the previous month if no eligible candidate is prepared, with a 10 km Horizons/FITS OBSGEO threshold. The tolerance is compared at MJD-AVG and is recorded in each successful FITS verification result. Each month is bounded to 25 minutes; the preparation job timeout is 90 minutes. The schedule is Monday, Tuesday and Wednesday at 07:00 in `America/Santiago`. GitHub scheduled runs can be delayed, so the manual button remains available. Automatic retention deletion is not part of this workflow; implement and verify it under increment 7 before enabling a storage-cap cleanup action.
 
 The workflow uses bucket-scoped S3-compatible R2 credentials as described in Cloudflare's [R2 S3 API guide](https://developers.cloudflare.com/r2/get-started/s3/) and the documented [R2 authentication and permissions](https://developers.cloudflare.com/r2/api/tokens/). GitHub documents [environment reviewer approvals](https://docs.github.com/en/actions/reference/workflows-and-actions/deployments-and-environments) and [workflow artifacts](https://docs.github.com/en/actions/tutorials/store-and-share-data).

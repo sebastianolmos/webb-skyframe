@@ -37,8 +37,9 @@ on:
           - "50"
           - "100"
   schedule:
-    # One candidate per run. Keep off the start of the hour to reduce queue delays.
-    - cron: "17 15 * * 1,3"
+    # One candidate per run at 07:00 Chile time, Monday through Wednesday.
+    - cron: "0 7 * * 1-3"
+      timezone: "America/Santiago"
 
 concurrency:
   group: increment-6-monthly-card
