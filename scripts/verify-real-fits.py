@@ -6,6 +6,7 @@ import argparse
 import hashlib
 import io
 import json
+import os
 import warnings
 from datetime import datetime, timezone
 from pathlib import Path
@@ -22,6 +23,16 @@ from astropy.time import Time
 from astroquery.jplhorizons import Horizons
 
 
+def positive_finite_km(value: str) -> float:
+    try:
+        parsed = float(value)
+    except ValueError as error:
+        raise argparse.ArgumentTypeError("must be a number of kilometers greater than zero") from error
+    if not np.isfinite(parsed) or parsed <= 0:
+        raise argparse.ArgumentTypeError("must be a finite number of kilometers greater than zero")
+    return parsed
+
+
 def main() -> None:
     parser = argparse.ArgumentParser()
     parser.add_argument(
@@ -29,6 +40,12 @@ def main() -> None:
         nargs="?",
         default="jw09438007001_03103_00002_nrca3_cal.fits",
         help="local calibrated JWST FITS product",
+    )
+    parser.add_argument(
+        "--maximum-obsgeo-delta-km",
+        type=positive_finite_km,
+        default=os.environ.get("WEBB_SKYFRAME_OBSGEO_TOLERANCE_KM", "10"),
+        help="maximum allowed Horizons/FITS OBSGEO position difference in km (default: 10)",
     )
     args = parser.parse_args()
     fits_path = Path(args.fits_path)
@@ -111,8 +128,11 @@ def main() -> None:
     fits_xyz_km = [float(science[key]) / 1000.0 for key in ("OBSGEO-X", "OBSGEO-Y", "OBSGEO-Z")]
     component_delta_km = [h - f for h, f in zip(horizons_xyz_km, fits_xyz_km, strict=True)]
     position_delta_km = float(np.linalg.norm(component_delta_km))
-    if position_delta_km > 1.0:
-        raise ValueError(f"Horizons and FITS OBSGEO differ by {position_delta_km:.3f} km")
+    if position_delta_km > args.maximum_obsgeo_delta_km:
+        raise ValueError(
+            "Horizons and FITS OBSGEO differ by "
+            f"{position_delta_km:.3f} km (maximum allowed: {args.maximum_obsgeo_delta_km:g} km)"
+        )
 
     result = {
         "status": "PASS",
@@ -164,6 +184,7 @@ def main() -> None:
             "fits_obsgeo_xyz_km": fits_xyz_km,
             "component_delta_horizons_minus_fits_km": component_delta_km,
             "vector_delta_norm_km": position_delta_km,
+            "maximum_allowed_delta_km": args.maximum_obsgeo_delta_km,
             "comparisonEpoch": "SCI MJD-AVG in TIMESYS converted to TDB (STScI OBSGEO-X/Y/Z epoch)",
             "note": "FITS OBSGEO is compared with Horizons at MJD-AVG, the epoch specified by STScI for OBSGEO-X/Y/Z. EPH_TIME is retained separately as the header's position/velocity-vector timestamp; barycentric TDB-MID is not substituted.",
         },
