@@ -103,6 +103,11 @@ def main() -> None:
     progress_path = output / "progress.json"
     observations_path = output / "observations.jsonl"
     candidates_path = output / "cal-products.jsonl"
+    # Preserve the empty-month case as a valid, hashable inventory. MAST can
+    # report zero pages for a month with no observations, so the pagination
+    # loop below would otherwise never create these files.
+    observations_path.touch()
+    candidates_path.touch()
     progress: dict[str, Any] = {
         "schemaVersion": "mast-month-product-count-progress-1", "runUtc": run_utc, "complete": False, "month": args.month,
         "query": {"service": "MAST Observations", "criteria": criteria, "dateBasis": "observation exposure start t_min in UTC MJD; response rows are locally assigned to the half-open interval [month start, next-month start)",

@@ -255,6 +255,8 @@ def main() -> None:
     parser.add_argument("--inventory", type=Path, help="specific complete monthly inventory directory or summary.json")
     parser.add_argument("--active-manifest", type=Path, help="current published catalog manifest; IDs already published for this month are skipped")
     parser.add_argument("--retry-failed", action="store_true", help="retry candidates whose latest recorded outcome is failed")
+    parser.add_argument("--prepare-one-new", action="store_true",
+                        help="prepare at most one additional candidate, regardless of the existing approved monthly sample count")
     args = parser.parse_args()
 
     month = args.month.strip()
@@ -339,7 +341,8 @@ def main() -> None:
 
     accepted_before = len(existing)
     pending_before = len(pending_by_key)
-    needed_to_prepare = max(0, args.target - accepted_before - pending_before)
+    needed_to_prepare = (max(0, 1 - pending_before) if args.prepare_one_new
+                         else max(0, args.target - accepted_before - pending_before))
     processed_this_run = 0
     prepared_this_run = 0
     visual_rejections = 0

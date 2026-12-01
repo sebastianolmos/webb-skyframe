@@ -41,10 +41,10 @@ Create a second environment named **`collector-state`** with no required reviewe
 ## First run and schedule
 
 1. Confirm the repository is public or its GitHub plan supports required reviewers for environments.
-2. Leave `ENABLE_COLLECTOR_SCHEDULE` unset/false and choose **Actions → Prepare and publish monthly Webb card → Run workflow**.
+2. Leave `ENABLE_COLLECTOR_SCHEDULE` unset/false and choose **Actions > Prepare and publish monthly Webb card > Run workflow**. The manual form lets you choose whether to fall back to the previous UTC exposure month (default: yes) and the maximum candidate products to evaluate per month (default: five; choices: one, three, five or eight).
 3. When preparation completes, open the artifact from the run summary and inspect the source photo and rendered card. Approve the `catalog-publish` deployment to publish; reject it to record the decision and leave the live pointer unchanged.
 4. Check the publication receipt and live catalog response. Only then set `ENABLE_COLLECTOR_SCHEDULE=true`.
 
-The schedule is Monday and Wednesday at 15:17 UTC. GitHub scheduled runs can be delayed, so the manual button remains available. Automatic retention deletion is not part of this workflow; implement and verify it under increment 7 before enabling a storage-cap cleanup action.
+Scheduled runs use the same defaults: try up to five candidates in the current UTC exposure month, then the previous month if no eligible candidate is prepared. Each month is bounded to 25 minutes; the preparation job timeout is 90 minutes. The schedule is Monday and Wednesday at 15:17 UTC. GitHub scheduled runs can be delayed, so the manual button remains available. Automatic retention deletion is not part of this workflow; implement and verify it under increment 7 before enabling a storage-cap cleanup action.
 
 The workflow uses bucket-scoped S3-compatible R2 credentials as described in Cloudflare's [R2 S3 API guide](https://developers.cloudflare.com/r2/get-started/s3/) and the documented [R2 authentication and permissions](https://developers.cloudflare.com/r2/api/tokens/). GitHub documents [environment reviewer approvals](https://docs.github.com/en/actions/reference/workflows-and-actions/deployments-and-environments) and [workflow artifacts](https://docs.github.com/en/actions/tutorials/store-and-share-data).

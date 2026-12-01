@@ -9,7 +9,11 @@ param(
     [ValidateSet("approve", "reject")]
     [string]$Decision,
     [string]$Reviewer = "github-owner",
-    [string]$RunId = ""
+    [string]$RunId = "",
+    [ValidateRange(1, 8)]
+    [int]$MaxCandidatesThisRun = 5,
+    [ValidateSet("true", "false")]
+    [string]$FallbackToPreviousMonth = "true"
 )
 
 $ErrorActionPreference = "Stop"
@@ -20,7 +24,7 @@ $stateRoot = Join-Path $repoRoot "downloads/increment-6/sampling-state"
 $preparedRoot = Join-Path $repoRoot "downloads/increment-6/prepared"
 
 function Invoke-Checked([string]$Executable, [string[]]$Arguments, [string]$Label) {
-    & $Executable @Arguments
+    & $Executable @Arguments | Out-Host
     if ($LASTEXITCODE -ne 0) { throw "$Label failed with exit code $LASTEXITCODE." }
 }
 
@@ -94,54 +98,77 @@ if ($Operation -eq "prepare") {
     $manifestHash = (Get-FileHash -LiteralPath $manifestPath -Algorithm SHA256).Hash.ToLowerInvariant()
     if ($manifestHash -ne [string]$pointer.manifestSha256) { throw "Remote catalog manifest digest does not match its pointer." }
 
-    $monthState = Join-Path $stateRoot $Month
-    New-Item -ItemType Directory -Force -Path $monthState | Out-Null
-    Invoke-R2 "get" "collector/checkpoints/$Month/state.json" (Join-Path $monthState "state.json") -AllowMissing
-    Invoke-R2 "get" "collector/outcomes/$Month.jsonl" (Join-Path $monthState "outcomes.jsonl") -AllowMissing
+    function Find-PendingCandidate([string]$CandidateMonth) {
+        $monthState = Join-Path $stateRoot $CandidateMonth
+        New-Item -ItemType Directory -Force -Path $monthState | Out-Null
+        Invoke-R2 "get" "collector/checkpoints/$CandidateMonth/state.json" (Join-Path $monthState "state.json") -AllowMissing
+        $outcomesPath = Join-Path $monthState "outcomes.jsonl"
+        Invoke-R2 "get" "collector/outcomes/$CandidateMonth.jsonl" $outcomesPath -AllowMissing
+        if (-not (Test-Path -LiteralPath $outcomesPath -PathType Leaf)) {
+            New-Item -ItemType File -Path $outcomesPath | Out-Null
+        }
 
-    Invoke-Checked "python" @("scripts/count-mast-month.py", "--month", $Month, "--timeout-seconds", "90") "MAST monthly inventory"
-    Invoke-Checked "python" @("scripts/sample-mast-month.py", "--month", $Month, "--total-per-month", "5000", "--target", "1",
-                                "--max-candidates-this-run", "5", "--max-minutes-this-run", "25", "--active-manifest", $manifestPath) "Bounded candidate preparation"
+        Invoke-Checked "python" @("scripts/count-mast-month.py", "--month", $CandidateMonth, "--timeout-seconds", "90") "MAST monthly inventory for $CandidateMonth"
+        Invoke-Checked "python" @("scripts/sample-mast-month.py", "--month", $CandidateMonth, "--total-per-month", "5000", "--target", "1",
+                                    "--max-candidates-this-run", "$MaxCandidatesThisRun", "--max-minutes-this-run", "25",
+                                    "--active-manifest", $manifestPath, "--prepare-one-new") "Bounded candidate preparation for $CandidateMonth"
 
-    $outcomesPath = Join-Path $monthState "outcomes.jsonl"
-    $rows = @(Get-Content -LiteralPath $outcomesPath | Where-Object { $_.Trim() } | ForEach-Object { $_ | ConvertFrom-Json })
-    $pending = @()
-    foreach ($row in $rows) {
-        if ($row.status -ne "pending-review" -or -not $row.bundle) { continue }
-        $rowBundle = [IO.Path]::GetFullPath((Join-Path $repoRoot ([string]$row.bundle)))
-        if (Test-Path -LiteralPath (Join-Path $rowBundle "observation.json") -PathType Leaf) { $pending += $row }
+        $rows = @(Get-Content -LiteralPath $outcomesPath | Where-Object { $_.Trim() } | ForEach-Object { $_ | ConvertFrom-Json })
+        $pending = @()
+        foreach ($row in $rows) {
+            if ($row.status -ne "pending-review" -or -not $row.bundle) { continue }
+            $rowBundle = [IO.Path]::GetFullPath((Join-Path $repoRoot ([string]$row.bundle)))
+            if (Test-Path -LiteralPath (Join-Path $rowBundle "observation.json") -PathType Leaf) { $pending += $row }
+        }
+        if ($pending.Count -gt 0) { return $pending[-1] }
+        return $null
     }
-    if ($pending.Count -lt 1) { throw "No visually eligible candidate was prepared in the bounded run." }
-    $candidate = $pending[-1]
+
+    $selectedMonth = $Month
+    $candidate = Find-PendingCandidate $selectedMonth
+    $shouldFallback = $FallbackToPreviousMonth -eq "true"
+    if (-not $candidate -and $shouldFallback) {
+        $previousMonth = ([datetime]::ParseExact("$Month-01", "yyyy-MM-dd", [Globalization.CultureInfo]::InvariantCulture)).AddMonths(-1).ToString("yyyy-MM")
+        Write-Host "No hay candidata elegible en $Month; buscando una en $previousMonth (UTC)."
+        $candidate = Find-PendingCandidate $previousMonth
+        if ($candidate) { $selectedMonth = $previousMonth }
+    }
+    if (-not $candidate) {
+        $monthMessage = if ($shouldFallback) { "$Month or its previous month" } else { $Month }
+        throw "No visually eligible candidate was prepared in $monthMessage after at most $MaxCandidatesThisRun candidate attempts per month."
+    }
+
+    $monthState = Join-Path $stateRoot $selectedMonth
+    $outcomesPath = Join-Path $monthState "outcomes.jsonl"
     $bundlePath = [string]$candidate.bundle
     $bundleFullPath = [IO.Path]::GetFullPath((Join-Path $repoRoot $bundlePath))
-    $allowedRoot = [IO.Path]::GetFullPath((Join-Path $preparedRoot $Month)).TrimEnd([IO.Path]::DirectorySeparatorChar) + [IO.Path]::DirectorySeparatorChar
+    $allowedRoot = [IO.Path]::GetFullPath((Join-Path $preparedRoot $selectedMonth)).TrimEnd([IO.Path]::DirectorySeparatorChar) + [IO.Path]::DirectorySeparatorChar
     if (-not $bundleFullPath.StartsWith($allowedRoot, [StringComparison]::OrdinalIgnoreCase)) { throw "Candidate bundle escaped its month preparation directory." }
     $bundleName = Split-Path -Leaf $bundleFullPath
-    $payloadPrepared = Join-Path $runRoot (Join-Path "prepared" $Month)
+    $payloadPrepared = Join-Path $runRoot (Join-Path "prepared" $selectedMonth)
     New-Item -ItemType Directory -Force -Path $payloadPrepared | Out-Null
     Copy-Item -LiteralPath $bundleFullPath -Destination (Join-Path $payloadPrepared $bundleName) -Recurse
-    $payloadState = Join-Path $runRoot (Join-Path "sampling-state" $Month)
+    $payloadState = Join-Path $runRoot (Join-Path "sampling-state" $selectedMonth)
     New-Item -ItemType Directory -Force -Path $payloadState | Out-Null
     Copy-Item -LiteralPath (Join-Path $monthState "state.json") -Destination $payloadState -Force
     Copy-Item -LiteralPath $outcomesPath -Destination $payloadState -Force
     $candidateRecord = @{
         schemaVersion = "actions-candidate-review-1"
         runId = $RunId
-        month = $Month
+        month = $selectedMonth
         productId = [string]$candidate.productId
         dataURI = [string]$candidate.dataURI
         candidateKey = [string]$candidate.candidateKey
         bundlePath = $bundlePath
         baseGeneration = [string]$pointer.generation
         basePointerSha256 = (Get-FileHash -LiteralPath $pointerPath -Algorithm SHA256).Hash.ToLowerInvariant()
-        sourcePhoto = "prepared/$Month/$bundleName/photo-1024.png"
-        renderedCardPng = "prepared/$Month/$bundleName/real-card.png"
-        renderedCardSvg = "prepared/$Month/$bundleName/real-card.svg"
+        sourcePhoto = "prepared/$selectedMonth/$bundleName/photo-1024.png"
+        renderedCardPng = "prepared/$selectedMonth/$bundleName/real-card.png"
+        renderedCardSvg = "prepared/$selectedMonth/$bundleName/real-card.svg"
     }
     $candidatePath = Join-Path $runRoot "candidate.json"
     $candidateRecord | ConvertTo-Json -Depth 8 | Set-Content -LiteralPath $candidatePath -Encoding utf8
-    "month=$Month" | Add-Content -LiteralPath $env:GITHUB_OUTPUT -Encoding utf8
+    "month=$selectedMonth" | Add-Content -LiteralPath $env:GITHUB_OUTPUT -Encoding utf8
     "product_id=$($candidateRecord.productId)" | Add-Content -LiteralPath $env:GITHUB_OUTPUT -Encoding utf8
     "artifact_root=downloads/increment-6/actions-artifact" | Add-Content -LiteralPath $env:GITHUB_OUTPUT -Encoding utf8
     exit 0
