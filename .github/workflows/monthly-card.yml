@@ -110,7 +110,8 @@ jobs:
 
       - name: Mark the protected publication job as started
         id: started
-        run: "started=true" >> $env:GITHUB_OUTPUT
+        run: |
+          "started=true" >> $env:GITHUB_OUTPUT
         shell: pwsh
 
       - uses: actions/download-artifact@v4
