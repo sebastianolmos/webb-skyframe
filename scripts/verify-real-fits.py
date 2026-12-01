@@ -96,16 +96,16 @@ def main() -> None:
     # This is a diagnostic only. Header rounding and pipeline conventions can
     # produce a small offset; it is not an image eligibility criterion.
 
-    # MJD-AVG is the image's local exposure midpoint and remains the builder's
-    # scene epoch. OBSGEO-X/Y/Z, however, are tagged by the separate EPH_TIME
-    # keyword; compare that header vector to Horizons at its own epoch. They can
-    # differ by tens of seconds, so comparing OBSGEO at MJD-AVG is incorrect.
+    # STScI defines OBSGEO-X/Y/Z as the geocentric JWST coordinates at MJD-AVG.
+    # EPH_TIME is the timestamp for the position/velocity vectors in the header;
+    # it is recorded separately and may differ from the image midpoint. Compare
+    # OBSGEO with Horizons at MJD-AVG, which is also the builder's scene epoch.
     time_utc = Time(science["MJD-AVG"], format="mjd", scale=primary["TIMESYS"].lower())
     time_tdb = time_utc.tdb
     epoch_tdb = float(time_tdb.mjd)
     ephemeris_utc = Time(science["EPH_TIME"], format="mjd", scale="utc")
     ephemeris_tdb = ephemeris_utc.tdb
-    query = Horizons(id="-170", location="@399", epochs=float(ephemeris_tdb.jd))
+    query = Horizons(id="-170", location="@399", epochs=float(time_tdb.jd))
     vector = query.vectors(refplane="earth")
     horizons_xyz_km = [float(vector[0][axis]) * u.au.to(u.km) for axis in ("x", "y", "z")]
     fits_xyz_km = [float(science[key]) / 1000.0 for key in ("OBSGEO-X", "OBSGEO-Y", "OBSGEO-Z")]
@@ -164,8 +164,8 @@ def main() -> None:
             "fits_obsgeo_xyz_km": fits_xyz_km,
             "component_delta_horizons_minus_fits_km": component_delta_km,
             "vector_delta_norm_km": position_delta_km,
-            "comparisonEpoch": "SCI EPH_TIME UTC converted to TDB (OBSGEO-X/Y/Z ephemeris epoch)",
-            "note": "FITS OBSGEO matches Horizons at EPH_TIME within 1 km. The image midpoint MJD-AVG is retained separately for the rendered exposure-time state; barycentric TDB-MID is not substituted.",
+            "comparisonEpoch": "SCI MJD-AVG in TIMESYS converted to TDB (STScI OBSGEO-X/Y/Z epoch)",
+            "note": "FITS OBSGEO is compared with Horizons at MJD-AVG, the epoch specified by STScI for OBSGEO-X/Y/Z. EPH_TIME is retained separately as the header's position/velocity-vector timestamp; barycentric TDB-MID is not substituted.",
         },
     }
     print(json.dumps(result, indent=2))
