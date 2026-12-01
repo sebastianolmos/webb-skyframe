@@ -101,7 +101,9 @@ $publishedBytes = 0L
 function Get-RemoteObject([string]$key) {
     if (Test-Path -LiteralPath $verificationPath) { Remove-Item -LiteralPath $verificationPath }
     if ($UseS3Api) {
-        & python $r2Helper get --key $key --file $verificationPath
+        # The helper prints a PASS JSON record. Send it to the host, not the
+        # function output stream: callers expect only the downloaded FileInfo.
+        & python $r2Helper get --key $key --file $verificationPath | Out-Host
     } else {
         & $wrangler r2 object get "$bucket/$key" --remote --file $verificationPath | Out-Host
     }
@@ -121,8 +123,8 @@ function Put-RemoteObject([string]$key, [string]$sourcePath, [string]$contentTyp
 function Verify-RemoteObject([string]$key, [int64]$expectedBytes, [string]$expectedSha) {
     $item = Get-RemoteObject $key
     $actualSha = (Get-FileHash -LiteralPath $verificationPath -Algorithm SHA256).Hash.ToLowerInvariant()
-    if ($item.Length -ne $expectedBytes -or $actualSha -ne $expectedSha) {
-        throw "Remote R2 size/digest mismatch for $key"
+    if ([int64]$item.Length -ne $expectedBytes -or $actualSha -ne $expectedSha) {
+        throw "Remote R2 size/digest mismatch for ${key}: expected $expectedBytes bytes/$expectedSha; got $($item.Length) bytes/$actualSha."
     }
     $script:remoteChecked++
     $script:publishedBytes += $item.Length
