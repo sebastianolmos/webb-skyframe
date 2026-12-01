@@ -10,7 +10,7 @@ param(
     [string]$Decision,
     [string]$Reviewer = "github-owner",
     [string]$RunId = "",
-    [ValidateRange(1, 8)]
+    [ValidateRange(1, 32)]
     [int]$MaxCandidatesThisRun = 5,
     [ValidateSet("true", "false")]
     [string]$FallbackToPreviousMonth = "true"

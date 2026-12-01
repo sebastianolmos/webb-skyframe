@@ -29,8 +29,8 @@ VERIFIER = ROOT / "scripts/verify-real-fits.py"
 RENDERER = ROOT / "scripts/render-real-card.cjs"
 NODE = shutil.which("node") or "node"
 MONTHS = ("2025-05", "2025-07")
-sys.path.insert(0, str(ROOT))
-from probar_webb import leer_exposicion  # noqa: E402
+sys.path.insert(0, str(ROOT / "scripts"))
+from real_exposure_preview import leer_exposicion  # noqa: E402
 from visual_eligibility import FILTER_VERSION, es_apta  # noqa: E402
 
 

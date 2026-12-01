@@ -22,6 +22,8 @@ from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any
 
+from visual_eligibility import FILTER_VERSION
+
 
 ROOT = Path(__file__).resolve().parents[1]
 MONTHLY_INVENTORY_ROOT = ROOT / "docs/evidence/increment-6/inventory/monthly"
@@ -348,7 +350,6 @@ def main() -> None:
     visual_rejections = 0
     technical_omissions = 0
     failures = 0
-    collector = load_collector()
     fits_root = LOCAL_ROOT / "fits"
     bundle_root = PREPARED_ROOT
     timestamp = datetime.now(timezone.utc).strftime("%Y%m%dT%H%M%S.%fZ")
@@ -357,7 +358,8 @@ def main() -> None:
     run_started = time.monotonic()
     stop_reason: str | None = None
 
-    if needed_to_prepare:
+    if needed_to_prepare and available:
+        collector = load_collector()
         for _rank, key, product in available:
             elapsed_minutes = (time.monotonic() - run_started) / 60
             if prepared_this_run >= needed_to_prepare:
@@ -379,7 +381,7 @@ def main() -> None:
                 result = collector.process_candidate(month, candidate, bundle_root, fits_root=fits_root, bundle_revision_key=key)
                 bundle_rel = str(result["bundle"]).replace("\\", "/")
                 append_jsonl(outcomes_path, {"candidateKey": key, "dataURI": uri, "productId": product_id, "status": "pending-review",
-                                             "month": month, "filterVersion": collector.FILTER_VERSION, "attemptUtc": attempt_utc,
+                                             "month": month, "filterVersion": FILTER_VERSION, "attemptUtc": attempt_utc,
                                              "bundle": bundle_rel, "renderSha256": result.get("render", {}).get("svg", {}).get("sha256")})
                 prepared_this_run += 1
                 pending_by_key[key] = {"candidateKey": key, "dataURI": uri, "productId": product_id, "status": "pending-review", "bundle": bundle_rel}
@@ -387,7 +389,7 @@ def main() -> None:
             except collector.VisualIneligibleError as error:
                 visual_rejections += 1
                 append_jsonl(outcomes_path, {"candidateKey": key, "dataURI": uri, "productId": product_id, "status": "visual-rejected",
-                                             "month": month, "filterVersion": collector.FILTER_VERSION, "attemptUtc": attempt_utc,
+                                             "month": month, "filterVersion": FILTER_VERSION, "attemptUtc": attempt_utc,
                                              "reason": str(error), "metrics": error.metrics})
                 print(f"  Rechazada por filtro visual: {error}", flush=True)
             except Exception as error:
@@ -429,7 +431,7 @@ def main() -> None:
                       "remainingUnprocessedCandidates": max(0, len(available) - processed_this_run)},
         "criteria": {"candidateProduct": "public JWST NIRCam science-image product ending _cal.fits, unique by dataURI",
                      "technical": ["NRC_IMAGE", "2-D SCI", "compatible DQ when present", "ASDF/GWCS", "Horizons ephemeris", "complete offline bundle and repeated render"],
-                     "machineVisualFilterVersion": collector.FILTER_VERSION,
+                      "machineVisualFilterVersion": FILTER_VERSION,
                      "ownerReviewRequired": True},
         "stateFile": str(state_path.relative_to(ROOT)).replace("\\", "/"),
         "outcomesFile": str(outcomes_path.relative_to(ROOT)).replace("\\", "/"),

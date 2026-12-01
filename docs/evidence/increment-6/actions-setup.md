@@ -41,7 +41,7 @@ Create a second environment named **`collector-state`** with no required reviewe
 ## First run and schedule
 
 1. Confirm the repository is public or its GitHub plan supports required reviewers for environments.
-2. Leave `ENABLE_COLLECTOR_SCHEDULE` unset/false and choose **Actions > Prepare and publish monthly Webb card > Run workflow**. The manual form lets you choose whether to fall back to the previous UTC exposure month (default: yes) and the maximum candidate products to evaluate per month (default: five; choices: one, three, five or eight).
+2. Leave `ENABLE_COLLECTOR_SCHEDULE` unset/false and choose **Actions > Prepare and publish monthly Webb card > Run workflow**. The manual form lets you choose whether to fall back to the previous UTC exposure month (default: yes) and the maximum candidate products to evaluate per month (default: five; choices: 1, 3, 5, 8, 12, 16, 24 or 32).
 3. When preparation completes, open the artifact from the run summary and inspect the source photo and rendered card. Approve the `catalog-publish` deployment to publish; reject it to record the decision and leave the live pointer unchanged.
 4. Check the publication receipt and live catalog response. Only then set `ENABLE_COLLECTOR_SCHEDULE=true`.
 

@@ -18,6 +18,10 @@ on:
           - "3"
           - "5"
           - "8"
+          - "12"
+          - "16"
+          - "24"
+          - "32"
   schedule:
     # One candidate per run. Keep off the start of the hour to reduce queue delays.
     - cron: "17 15 * * 1,3"
