@@ -16,7 +16,7 @@ permissions:
 jobs:
   prepare:
     if: ${{ github.event_name != 'schedule' || vars.ENABLE_COLLECTOR_SCHEDULE == 'true' }}
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     timeout-minutes: 60
     outputs:
       month: ${{ steps.prepare.outputs.month }}
@@ -70,24 +70,24 @@ jobs:
         env:
           MONTH: ${{ steps.prepare.outputs.month }}
           PRODUCT_ID: ${{ steps.prepare.outputs.product_id }}
-          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
           ARTIFACT_URL: ${{ steps.upload.outputs.artifact-url }}
         run: |
-          @"
+          $summary = @"
           ## Candidate ready for review
 
-          - Exposure month: `$env:MONTH` (UTC)
-          - Product: `$env:PRODUCT_ID`
-          - [Download the review bundle]($env:ARTIFACT_URL) (`photo-1024.png`, `real-card.png`, and `real-card.svg`)
+          - Exposure month (UTC): $env:MONTH
+          - Product: $env:PRODUCT_ID
+          - [Download the review bundle]($env:ARTIFACT_URL) (photo-1024.png, real-card.png, and real-card.svg)
 
-          The publication job is waiting for approval in the `catalog-publish` environment.
-          "@ | Add-Content -LiteralPath $env:GITHUB_STEP_SUMMARY -Encoding utf8
+          The publication job is waiting for approval in the catalog-publish environment.
+          "@
+          Add-Content -LiteralPath $env:GITHUB_STEP_SUMMARY -Value $summary -Encoding utf8
         shell: pwsh
 
   publish:
     needs: prepare
     if: ${{ needs.prepare.result == 'success' }}
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     timeout-minutes: 20
     environment: catalog-publish
     outputs:
@@ -153,7 +153,7 @@ jobs:
   record-rejection:
     needs: [prepare, publish]
     if: ${{ always() && needs.prepare.result == 'success' && needs.publish.result == 'failure' && needs.publish.outputs.started != 'true' }}
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     timeout-minutes: 10
     environment: collector-state
     env:
