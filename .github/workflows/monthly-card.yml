@@ -50,7 +50,7 @@ permissions:
 
 jobs:
   prepare:
-    if: ${{ github.event_name != 'schedule' || (vars.ENABLE_COLLECTOR_SCHEDULE == 'true' && vars.ENABLE_RETIREMENT_SCHEDULE == 'true') }}
+    if: ${{ github.event_name != 'schedule' || vars.ENABLE_COLLECTOR_SCHEDULE == 'true' }}
     runs-on: ubuntu-24.04
     timeout-minutes: 90
     outputs:
