@@ -1,13 +1,9 @@
-"""Admission metadata and the staged active-card ceiling for catalog publication."""
+"""Admission metadata and the active-card ceiling for catalog publication."""
 
 from typing import Any
 
 
-# Temporary live limit for one-card retirement validation in Actions.
-# Check the current live entry count before enabling deletion. Raise this to
-# TARGET_ACTIVE_CARDS after the live publication and cleanup are verified.
-MAX_ACTIVE_CARDS = 808
-TARGET_ACTIVE_CARDS = 1000
+MAX_ACTIVE_CARDS = 1000
 LOCAL_DEMONSTRATION_LIMIT = 2
 
 

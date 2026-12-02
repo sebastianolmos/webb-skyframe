@@ -237,7 +237,7 @@ class CatalogRetentionTests(unittest.TestCase):
             (under_limit_store / "catalog" / "published.json").write_bytes((base / "published.json").read_bytes())
             under_limit_arguments = [str(script_path), "--base-catalog", str(base),
                                      "--generation", "generation-under-limit", "--output", str(under_limit_output)]
-            with patch.object(preparer, "MAX_ACTIVE_CARDS", 808), patch.object(preparer, "latest_outcomes", return_value=approved), patch.object(preparer, "prepare_approved_bundle", return_value=(c, c_files)), patch.object(sys, "argv", under_limit_arguments), contextlib.redirect_stdout(io.StringIO()):
+            with patch.object(preparer, "MAX_ACTIVE_CARDS", 1000), patch.object(preparer, "latest_outcomes", return_value=approved), patch.object(preparer, "prepare_approved_bundle", return_value=(c, c_files)), patch.object(sys, "argv", under_limit_arguments), contextlib.redirect_stdout(io.StringIO()):
                 preparer.main()
             under_limit_cleanup = json.loads((under_limit_output / "cleanup-receipt.json").read_text())
             self.assertEqual(under_limit_cleanup["retired"], [])
