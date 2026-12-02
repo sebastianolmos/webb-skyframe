@@ -50,7 +50,7 @@ permissions:
 
 jobs:
   prepare:
-    if: ${{ github.event_name != 'schedule' || vars.ENABLE_COLLECTOR_SCHEDULE == 'true' }}
+    if: ${{ github.event_name != 'schedule' || (vars.ENABLE_COLLECTOR_SCHEDULE == 'true' && vars.ENABLE_RETIREMENT_SCHEDULE == 'true') }}
     runs-on: ubuntu-24.04
     timeout-minutes: 90
     outputs:
@@ -109,6 +109,10 @@ jobs:
             -MaxCandidatesThisRun $maxCandidates -FallbackToPreviousMonth $fallbackArgument
         shell: pwsh
 
+      - name: Check live baseline and preview the retirement
+        run: python scripts/preview-increment-7-retirement.py --artifact-root downloads/increment-6/actions-artifact
+        shell: bash
+
       - uses: actions/upload-artifact@v4
         id: upload
         with:
@@ -123,14 +127,21 @@ jobs:
           PRODUCT_ID: ${{ steps.prepare.outputs.product_id }}
           ARTIFACT_URL: ${{ steps.upload.outputs.artifact-url }}
         run: |
+          $retirement = Get-Content -LiteralPath downloads/increment-6/actions-artifact/retirement-preview.json -Raw | ConvertFrom-Json
+          $planned = @($retirement.plannedRetirements)
+          $retiredId = if ($planned.Count -eq 1) { [string]$planned[0].id } else { "none" }
+          $exclusiveCount = if ($planned.Count -eq 1) { @($planned[0].exclusiveKeys).Count } else { 0 }
           $summary = @"
           ## Candidate ready for review
 
           - Exposure month (UTC): $env:MONTH
           - Product: $env:PRODUCT_ID
+          - Active cards now: $($retirement.baseEntryCount)
+          - Active-card limit: $($retirement.activeCardLimit)
+          - Planned retirement: $retiredId ($exclusiveCount exclusive resource keys)
           - [Download the review bundle]($env:ARTIFACT_URL) (photo-1024.png, real-card.png, and real-card.svg)
 
-          The publication job is waiting for approval in the catalog-publish environment.
+          Inspect retirement-preview.json in the bundle before approving the catalog-publish environment.
           "@
           Add-Content -LiteralPath $env:GITHUB_STEP_SUMMARY -Value $summary -Encoding utf8
         shell: pwsh

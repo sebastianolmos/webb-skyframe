@@ -15,6 +15,8 @@ from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any
 
+from catalog_retention import MAX_ACTIVE_CARDS, admission_metadata, retire_to_limit
+
 
 ROOT = Path(__file__).resolve().parents[1]
 STATE_ROOT = ROOT / "downloads/increment-6/sampling-state"
@@ -41,7 +43,7 @@ def read_json(path: Path) -> dict[str, Any]:
 
 def write_json(path: Path, value: Any) -> None:
     path.parent.mkdir(parents=True, exist_ok=True)
-    path.write_text(json.dumps(value, indent=2, ensure_ascii=False, allow_nan=False) + "\n", encoding="utf-8")
+    path.write_bytes((json.dumps(value, indent=2, ensure_ascii=False, allow_nan=False) + "\n").encode("utf-8"))
 
 
 def latest_outcomes(month_root: Path) -> dict[str, dict[str, Any]]:
@@ -264,6 +266,7 @@ def main() -> None:
     base_pointer_sha = digest((base_catalog / "published.json").read_bytes())
 
     old_entries = list(old_manifest["entries"])
+    retired_ids = {item["id"] for item in old_manifest.get("retired", [])}
     entries_by_id: dict[str, dict[str, Any]] = {}
     for entry in old_entries:
         if not ID_PATTERN.fullmatch(str(entry.get("id") or "")):
@@ -280,6 +283,8 @@ def main() -> None:
     source_records = []
     duplicates_same_id = 0
     for _candidate_key, row in approved_rows:
+        if str(row.get("productId") or "") in retired_ids:
+            continue
         month = str(row.get("month") or "")
         if not re.fullmatch(r"\d{4}-(0[1-9]|1[0-2])", month):
             raise ValueError(f"Invalid month in owner-approval journal: {month!r}")
@@ -295,6 +300,24 @@ def main() -> None:
         source_records.append({"id": entry["id"], "month": month, "candidateKey": _candidate_key,
                                "bundle": row["bundle"], "cardVersion": entry["cardVersion"]})
 
+    entries = old_entries + sorted(
+        (entry for entry in entries_by_id.values() if entry["id"] not in {old["id"] for old in old_entries}),
+        key=lambda item: (str(item.get("sourceMonth", "")), str(item["id"])),
+    )
+    if len(entries) != len(entries_by_id):
+        raise ValueError("Catalog entry assembly produced duplicate IDs.")
+    admission_generations = admission_metadata(old_manifest, entries, generation)
+    entries, retired, newly_retired = retire_to_limit(
+        entries, old_manifest.get("retired", []), admission_generations, MAX_ACTIVE_CARDS
+    )
+    active_ids = {entry["id"] for entry in entries}
+    source_records = [record for record in source_records if record["id"] in active_ids]
+    old_ids = {entry["id"] for entry in old_entries}
+    active_new_keys = {
+        key for entry in entries if entry["id"] not in old_ids
+        for key in entry["objectKeys"].values()
+    }
+    output_objects = {key: payload for key, payload in output_objects.items() if key in active_new_keys}
     if output.exists():
         previous_receipt_path = output / "preparation-receipt.json"
         if not previous_receipt_path.is_file():
@@ -303,6 +326,11 @@ def main() -> None:
         old_staged_keys = {str(item.get("key")) for item in previous_receipt.get("newObjects", [])}
         if (previous_receipt.get("generation") != generation or
             previous_receipt.get("basePointerSha256") != base_pointer_sha or
+            previous_receipt.get("activeCardLimit") != MAX_ACTIVE_CARDS or
+            previous_receipt.get("entryCount") != len(entries) or
+            previous_receipt.get("newlyRetired") != [
+                {"id": entry["id"], "cardVersion": entry["cardVersion"]} for entry in newly_retired
+            ] or
             old_staged_keys != set(output_objects)):
             raise FileExistsError(f"Existing package does not match this generation's staged object set: {output}")
         actual_staged_keys = {
@@ -311,13 +339,6 @@ def main() -> None:
         } if (output / "objects").is_dir() else set()
         if actual_staged_keys != set(output_objects):
             raise FileExistsError(f"Existing package contains missing or extra staged files: {output}")
-
-    entries = old_entries + sorted(
-        (entry for entry in entries_by_id.values() if entry["id"] not in {old["id"] for old in old_entries}),
-        key=lambda item: (str(item.get("sourceMonth", "")), str(item["id"])),
-    )
-    if len(entries) != len(entries_by_id):
-        raise ValueError("Catalog entry assembly produced duplicate IDs.")
     render_versions = {entry["versions"]["render"] for entry in entries}
     if len(render_versions) != 1:
         raise ValueError(f"Catalog generations must share one renderer version; found {sorted(render_versions)}")
@@ -326,10 +347,11 @@ def main() -> None:
         "schemaVersion": "published-catalog-1",
         "generation": generation,
         "renderVersion": next(iter(render_versions)),
+        "admissionGenerations": admission_generations,
         "entries": entries,
     }
-    if old_manifest.get("retired"):
-        new_manifest["retired"] = old_manifest["retired"]
+    if retired:
+        new_manifest["retired"] = retired
     manifest_bytes = (json.dumps(new_manifest, indent=2, ensure_ascii=False, allow_nan=False) + "\n").encode("utf-8")
     if len(manifest_bytes) > MANIFEST_LIMIT:
         raise ValueError(f"Generation manifest is {len(manifest_bytes)} bytes, above Worker limit {MANIFEST_LIMIT}.")
@@ -338,6 +360,29 @@ def main() -> None:
     pointer = {"schemaVersion": "published-pointer-1", "generation": generation,
                "manifestKey": manifest_key, "manifestSha256": manifest_sha}
     pointer_bytes = (json.dumps(pointer, indent=2, ensure_ascii=False, allow_nan=False) + "\n").encode("utf-8")
+    cleanup_receipt = {
+        "schemaVersion": "retirement-cleanup-1",
+        "baseGeneration": old_pointer["generation"],
+        "basePointerSha256": base_pointer_sha,
+        "baseEntryCount": len(old_entries),
+        "generation": generation,
+        "manifestKey": manifest_key,
+        "manifestSha256": manifest_sha,
+        "pointerSha256": digest(pointer_bytes),
+        "activeCardLimit": MAX_ACTIVE_CARDS,
+        "retired": [
+            {"id": entry["id"], "cardVersion": entry["cardVersion"],
+             "objectKeys": entry["objectKeys"]}
+            for entry in newly_retired
+        ],
+    }
+    cleanup_bytes = (json.dumps(cleanup_receipt, indent=2, ensure_ascii=False, allow_nan=False) + "\n").encode("utf-8")
+    cleanup_key = f"collector/retirement/{generation}.json"
+    if output.exists():
+        if (previous_receipt.get("cleanupReceiptSha256") != digest(cleanup_bytes) or
+            not (output / "cleanup-receipt.json").is_file() or
+            digest((output / "cleanup-receipt.json").read_bytes()) != digest(cleanup_bytes)):
+            raise FileExistsError(f"Existing package has a different cleanup receipt: {output}")
 
     for key, payload in output_objects.items():
         destination = output / "objects" / key
@@ -347,6 +392,7 @@ def main() -> None:
     manifest_path.parent.mkdir(parents=True, exist_ok=True)
     manifest_path.write_bytes(manifest_bytes)
     write_json(output / "published.json", pointer)
+    (output / "cleanup-receipt.json").write_bytes(cleanup_bytes)
     # Object keys are unique by kind/id/digest, so sum unique keys for active generation accounting.
     active_key_bytes: dict[str, int] = {}
     for entry in entries:
@@ -362,6 +408,12 @@ def main() -> None:
         "manifestSha256": manifest_sha,
         "manifestBytes": len(manifest_bytes),
         "entryCount": len(entries),
+        "newlyRetired": [{"id": entry["id"], "cardVersion": entry["cardVersion"]} for entry in newly_retired],
+        "activeCardLimit": MAX_ACTIVE_CARDS,
+        "baseEntryCount": len(old_entries),
+        "cleanupReceiptKey": cleanup_key,
+        "cleanupReceiptSha256": digest(cleanup_bytes),
+        "cleanupReceiptBytes": len(cleanup_bytes),
         "carriedForwardDemoEntries": len(old_entries),
         "ownerApprovedSourceCount": len(approved_rows),
         "newEntries": len(source_records),

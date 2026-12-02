@@ -94,6 +94,42 @@ describe("GitHub card Worker routes", () => {
 		expect(await current.text()).toBe(previousSvg);
 	});
 
+	it("keeps the GitHub image after its catalog card and resources retire", async () => {
+		const id = "retired-fixture";
+		const version = "a".repeat(64);
+		const githubSvg = '<svg xmlns="http://www.w3.org/2000/svg"><text>Retired fixture</text></svg>';
+		const resourceKeys = ["photo", "observation", "sky", "orbit"].map((kind) =>
+			`${kind}/${id}/${"b".repeat(64)}/${kind}.json`,
+		);
+		const manifest = JSON.stringify({
+			schemaVersion: "published-catalog-1", generation: "retired-test-1", renderVersion: "real-card-1",
+			entries: [], retired: [{ id, cardVersion: version }],
+		});
+		const hash = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(manifest));
+		const manifestSha = [...new Uint8Array(hash)].map((byte) => byte.toString(16).padStart(2, "0")).join("");
+		const manifestKey = `catalog/${manifestSha}.json`;
+		try {
+			await env.CARDS_BUCKET.put(CURRENT_KEY, githubSvg, { customMetadata: { id, version } });
+			for (const key of resourceKeys) await env.CARDS_BUCKET.put(key, "synthetic resource");
+			await env.CARDS_BUCKET.put(manifestKey, manifest);
+			await env.CARDS_BUCKET.put("catalog/published.json", JSON.stringify({
+				schemaVersion: "published-pointer-1", generation: "retired-test-1", manifestKey, manifestSha256: manifestSha,
+			}));
+			for (const key of resourceKeys) await env.CARDS_BUCKET.delete(key);
+
+			const retired = await call(`/cards/${version}/${id}.svg`);
+			expect(retired.status).toBe(410);
+			expect(await currentSvg()).toBe(githubSvg);
+			const next = await call("/github/next");
+			expect(next.status).toBe(302);
+			expect(await currentSvg()).toBe(githubSvg);
+		} finally {
+			await env.CARDS_BUCKET.delete("catalog/published.json");
+			await env.CARDS_BUCKET.delete(manifestKey);
+			for (const key of resourceKeys) await env.CARDS_BUCKET.delete(key);
+		}
+	});
+
 	it("serves complete SVGs during overlapping publication and reads", async () => {
 		const operations = Array.from({ length: 12 }, (_, index) =>
 			index % 3 === 0
