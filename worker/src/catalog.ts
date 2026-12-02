@@ -23,6 +23,7 @@ export type CatalogEntry = {
   digests: Record<string, { bytes: number; sha256: string }>;
   alt: string;
   entryTime: string;
+  admissionGeneration?: string;
 };
 
 export type PublishedCatalog = {
@@ -31,6 +32,7 @@ export type PublishedCatalog = {
   renderVersion: string;
   entries: CatalogEntry[];
   retired?: Array<{ id: string; cardVersion: string }>;
+  admissionGenerations?: string[];
 };
 
 export type CatalogEnv = Env & { PORTFOLIO_ORIGINS?: string };
@@ -69,6 +71,8 @@ function validEntry(value: unknown): value is CatalogEntry {
       typeof value.cardVersion !== "string" || !HASH_PATTERN.test(value.cardVersion) ||
       typeof value.alt !== "string" || value.alt.length < 1 || value.alt.length > 1000 ||
       typeof value.entryTime !== "string" || !isRecord(value.versions) || !isRecord(value.objectKeys) || !isRecord(value.digests)) return false;
+  if (value.admissionGeneration !== undefined &&
+      (typeof value.admissionGeneration !== "string" || !GENERATION_PATTERN.test(value.admissionGeneration))) return false;
   for (const kind of ["observation", "photo", "sky", "orbit"] as const) {
     const key = value.objectKeys[kind];
     const digest = value.digests[kind];
@@ -100,8 +104,18 @@ export async function loadPublishedCatalog(env: CatalogEnv): Promise<PublishedCa
   if (manifest.schemaVersion !== "published-catalog-1" || manifest.generation !== pointer.generation ||
       typeof manifest.renderVersion !== "string") throw new Error("Published catalog manifest header is invalid");
   if (!Array.isArray(manifest.entries)) throw new Error("Published catalog manifest entries must be an array");
+  if (manifest.admissionGenerations !== undefined &&
+      (!Array.isArray(manifest.admissionGenerations) ||
+       !manifest.admissionGenerations.every((value: unknown) => typeof value === "string" && GENERATION_PATTERN.test(value)) ||
+       new Set(manifest.admissionGenerations).size !== manifest.admissionGenerations.length)) {
+    throw new Error("Published catalog admission order is invalid");
+  }
   const invalidEntry = manifest.entries.findIndex((entry: unknown) => !validEntry(entry));
   if (invalidEntry >= 0) throw new Error(`Published catalog entry ${invalidEntry} has an invalid shape`);
+  if (manifest.admissionGenerations !== undefined && manifest.entries.some((entry: CatalogEntry) =>
+    !entry.admissionGeneration || !manifest.admissionGenerations.includes(entry.admissionGeneration))) {
+    throw new Error("Published catalog entry has no admission cohort");
+  }
   if (manifest.retired !== undefined && (!Array.isArray(manifest.retired) || !manifest.retired.every((entry: unknown) =>
     isRecord(entry) && typeof entry.id === "string" && ID_PATTERN.test(entry.id) &&
     typeof entry.cardVersion === "string" && HASH_PATTERN.test(entry.cardVersion),

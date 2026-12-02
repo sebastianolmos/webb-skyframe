@@ -5,26 +5,55 @@ param(
     [switch]$ConfirmWorkerManifestLimitDeployed,
     [switch]$ConfirmRemoteWrite,
     [switch]$SkipExistingDependencyReadback,
-    [switch]$UseS3Api
+    [switch]$UseS3Api,
+    [string]$LocalStoreDirectory,
+    [switch]$InterruptBeforePointerSwitch,
+    [switch]$InterruptDuringGrace,
+    [ValidateRange(0, 100)]
+    [int]$InjectDeleteFailureAfter = 0,
+    [ValidateRange(0, 300)]
+    [int]$GraceSeconds = 60
 )
 
 $ErrorActionPreference = "Stop"
-if (-not $ConfirmRemoteWrite) {
+if (-not $LocalStoreDirectory -and -not $ConfirmRemoteWrite) {
     throw "Remote R2 writes are disabled unless -ConfirmRemoteWrite is supplied after reviewing the package receipt."
 }
-if (-not $ConfirmWorkerManifestLimitDeployed) {
+if (-not $LocalStoreDirectory -and -not $ConfirmWorkerManifestLimitDeployed) {
     throw "Deploy the Worker with its 4 MB manifest limit first, then pass -ConfirmWorkerManifestLimitDeployed."
+}
+if ($InterruptBeforePointerSwitch -and -not $LocalStoreDirectory) {
+    throw "Interruption injection is limited to an isolated local store."
+}
+if ($InterruptDuringGrace -and -not $LocalStoreDirectory) {
+    throw "Interruption injection is limited to an isolated local store."
+}
+if ($InjectDeleteFailureAfter -and -not $LocalStoreDirectory) {
+    throw "Deletion failure injection is limited to an isolated local store."
+}
+if (-not $LocalStoreDirectory -and $GraceSeconds -ne 60) {
+    throw "Remote publication requires the 60-second grace interval."
 }
 
 $repoRoot = (Resolve-Path (Join-Path $PSScriptRoot "..")).Path
-$packageRoot = [IO.Path]::GetFullPath((Join-Path $repoRoot $PackageDirectory))
+$packageInput = if ([IO.Path]::IsPathRooted($PackageDirectory)) { $PackageDirectory } else { Join-Path $repoRoot $PackageDirectory }
+$packageRoot = [IO.Path]::GetFullPath($packageInput)
 $downloadsRoot = [IO.Path]::GetFullPath((Join-Path (Join-Path $repoRoot "downloads") "increment-6")).TrimEnd([IO.Path]::DirectorySeparatorChar) + [IO.Path]::DirectorySeparatorChar
 if (-not $packageRoot.StartsWith($downloadsRoot, [StringComparison]::OrdinalIgnoreCase)) {
     throw "Catalog package must stay under downloads/increment-6: $packageRoot"
 }
+$localStoreRoot = $null
+if ($LocalStoreDirectory) {
+    $localStoreInput = if ([IO.Path]::IsPathRooted($LocalStoreDirectory)) { $LocalStoreDirectory } else { Join-Path $repoRoot $LocalStoreDirectory }
+    $localStoreRoot = [IO.Path]::GetFullPath($localStoreInput)
+    if (-not $localStoreRoot.StartsWith($downloadsRoot, [StringComparison]::OrdinalIgnoreCase)) {
+        throw "Local store must stay under downloads/increment-6: $localStoreRoot"
+    }
+}
 
 $receiptPath = Join-Path $packageRoot "preparation-receipt.json"
 $pointerPath = Join-Path $packageRoot "published.json"
+$cleanupPath = Join-Path $packageRoot "cleanup-receipt.json"
 if (-not (Test-Path -LiteralPath $receiptPath -PathType Leaf) -or -not (Test-Path -LiteralPath $pointerPath -PathType Leaf)) {
     throw "Catalog package is missing its receipt or published.json pointer."
 }
@@ -55,6 +84,46 @@ if ($manifest.schemaVersion -ne "published-catalog-1" -or $manifest.generation -
     $manifest.entries.Count -ne $receipt.entryCount -or $manifest.entries.Count -gt 5000) {
     throw "Catalog manifest failed basic schema/count validation."
 }
+if (-not (Test-Path -LiteralPath $cleanupPath -PathType Leaf)) {
+    throw "Catalog package is missing its durable cleanup receipt."
+}
+$cleanup = Get-Content -LiteralPath $cleanupPath -Raw | ConvertFrom-Json
+$cleanupItem = Get-Item -LiteralPath $cleanupPath
+$cleanupSha = (Get-FileHash -LiteralPath $cleanupPath -Algorithm SHA256).Hash.ToLowerInvariant()
+$pointerSha = (Get-FileHash -LiteralPath $pointerPath -Algorithm SHA256).Hash.ToLowerInvariant()
+$cleanupKey = "collector/retirement/$($pointer.generation).json"
+if ($cleanup.schemaVersion -ne "retirement-cleanup-1" -or
+    $cleanup.baseGeneration -ne $receipt.baseGeneration -or
+    $cleanup.basePointerSha256 -ne $receipt.basePointerSha256 -or
+    $cleanup.baseEntryCount -ne $receipt.baseEntryCount -or
+    $cleanup.generation -ne $pointer.generation -or
+    $cleanup.manifestKey -ne $pointer.manifestKey -or
+    $cleanup.manifestSha256 -ne $pointer.manifestSha256 -or
+    $cleanup.pointerSha256 -ne $pointerSha -or
+    $cleanup.activeCardLimit -ne $receipt.activeCardLimit -or
+    $receipt.cleanupReceiptKey -ne $cleanupKey -or
+    $receipt.cleanupReceiptSha256 -ne $cleanupSha -or
+    $receipt.cleanupReceiptBytes -ne $cleanupItem.Length -or
+    @($cleanup.retired).Count -ne @($receipt.newlyRetired).Count -or
+    $manifest.entries.Count -gt [int]$cleanup.activeCardLimit) {
+    throw "Cleanup receipt, manifest and publication package disagree."
+}
+$retiredInManifest = @{}
+foreach ($item in @($manifest.retired)) { $retiredInManifest["$($item.id)/$($item.cardVersion)"] = $true }
+foreach ($item in @($cleanup.retired)) {
+    if (-not $retiredInManifest.ContainsKey("$($item.id)/$($item.cardVersion)")) {
+        throw "Cleanup receipt contains a card absent from the retired manifest list."
+    }
+    foreach ($kind in @("observation", "photo", "sky", "orbit")) {
+        if ([string]$item.objectKeys.$kind -notmatch "^$kind/[a-z0-9][a-z0-9_-]{0,99}/[a-f0-9]{64}/[A-Za-z0-9._-]{1,80}$") {
+            throw "Invalid retired $kind key for $($item.id)."
+        }
+    }
+}
+if ($cleanup.activeCardLimit -eq 808 -and @($cleanup.retired).Count -gt 0 -and
+    ($cleanup.baseEntryCount -ne 808 -or @($cleanup.retired).Count -ne 1)) {
+    throw "The temporary 808-card exercise requires exactly 808 baseline entries and one retirement."
+}
 
 $stagedByKey = @{}
 foreach ($item in $receipt.newObjects) {
@@ -68,7 +137,7 @@ foreach ($entry in $manifest.entries) {
     foreach ($kind in @("observation", "photo", "sky", "orbit")) {
         $key = [string]$entry.objectKeys.$kind
         $digest = $entry.digests.$kind
-        if ($key -notmatch "^$kind/$([regex]::Escape([string]$entry.id))/$($digest.sha256)/[A-Za-z0-9._-]{1,80}$") {
+        if ($key -notmatch "^$kind/[a-z0-9][a-z0-9_-]{0,99}/$($digest.sha256)/[A-Za-z0-9._-]{1,80}$") {
             throw "Invalid $kind object key for catalog entry $($entry.id)."
         }
         if ($stagedByKey.ContainsKey($key)) {
@@ -84,7 +153,9 @@ $isWindowsHost = [IO.Path]::DirectorySeparatorChar -eq '\'
 $wranglerName = if ($isWindowsHost) { "wrangler.cmd" } else { "wrangler" }
 $wrangler = Join-Path $workerRoot (Join-Path "node_modules" (Join-Path ".bin" $wranglerName))
 $r2Helper = Join-Path $PSScriptRoot "increment-6-r2-object.py"
-if ($UseS3Api) {
+if ($localStoreRoot) {
+    if (-not (Test-Path -LiteralPath $localStoreRoot -PathType Container)) { throw "Local store does not exist: $localStoreRoot" }
+} elseif ($UseS3Api) {
     if (-not (Test-Path -LiteralPath $r2Helper -PathType Leaf)) { throw "R2 S3 helper is missing: $r2Helper" }
 } elseif (-not (Test-Path -LiteralPath $wrangler -PathType Leaf)) {
     throw "Wrangler is not installed. Run npm install from worker/."
@@ -93,31 +164,40 @@ $bucket = "webb-skyframe-bucket"
 if ($env:WEBB_SKYFRAME_R2_BUCKET) { $bucket = $env:WEBB_SKYFRAME_R2_BUCKET }
 $tempRoot = if ($env:TEMP) { $env:TEMP } elseif ($env:RUNNER_TEMP) { $env:RUNNER_TEMP } else { [IO.Path]::GetTempPath() }
 $verificationPath = Join-Path $tempRoot ("webb-skyframe-increment-6-r2-" + [Guid]::NewGuid().ToString("N") + ".tmp")
-$lockPath = Join-Path $packageRoot ".remote-publish.lock"
+$lockPath = Join-Path ($downloadsRoot.TrimEnd([IO.Path]::DirectorySeparatorChar)) ".catalog-publish.lock"
 $lockCreated = $false
 $remoteChecked = 0
 $publishedBytes = 0L
 
 function Get-RemoteObject([string]$key) {
     if (Test-Path -LiteralPath $verificationPath) { Remove-Item -LiteralPath $verificationPath }
-    if ($UseS3Api) {
+    if ($localStoreRoot) {
+        $source = Join-Path $localStoreRoot ($key.Replace("/", [string][IO.Path]::DirectorySeparatorChar))
+        if (-not (Test-Path -LiteralPath $source -PathType Leaf)) { throw "Local object is missing: $key" }
+        Copy-Item -LiteralPath $source -Destination $verificationPath
+    } elseif ($UseS3Api) {
         # The helper prints a PASS JSON record. Send it to the host, not the
         # function output stream: callers expect only the downloaded FileInfo.
         & python $r2Helper get --key $key --file $verificationPath | Out-Host
     } else {
         & $wrangler r2 object get "$bucket/$key" --remote --file $verificationPath | Out-Host
     }
-    if ($LASTEXITCODE -ne 0) { throw "Remote R2 object is missing or could not be read: $key" }
+    if (-not $localStoreRoot -and $LASTEXITCODE -ne 0) { throw "Remote R2 object is missing or could not be read: $key" }
     return Get-Item -LiteralPath $verificationPath
 }
 
 function Put-RemoteObject([string]$key, [string]$sourcePath, [string]$contentType) {
-    if ($UseS3Api) {
+    if ($localStoreRoot) {
+        $destination = Join-Path $localStoreRoot ($key.Replace("/", [string][IO.Path]::DirectorySeparatorChar))
+        $directory = Split-Path -Parent $destination
+        New-Item -ItemType Directory -Force -Path $directory | Out-Null
+        Copy-Item -LiteralPath $sourcePath -Destination $destination -Force
+    } elseif ($UseS3Api) {
         & python $r2Helper put --key $key --file $sourcePath --content-type $contentType
     } else {
         & $wrangler r2 object put "$bucket/$key" --remote --file $sourcePath --content-type $contentType | Out-Host
     }
-    if ($LASTEXITCODE -ne 0) { throw "Remote R2 upload failed: $key" }
+    if (-not $localStoreRoot -and $LASTEXITCODE -ne 0) { throw "Remote R2 upload failed: $key" }
 }
 
 function Verify-RemoteObject([string]$key, [int64]$expectedBytes, [string]$expectedSha) {
@@ -142,7 +222,6 @@ try {
     $null = Get-RemoteObject "catalog/published.json"
     $remotePointer = Get-Content -LiteralPath $verificationPath -Raw | ConvertFrom-Json
     $remotePointerSha = (Get-FileHash -LiteralPath $verificationPath -Algorithm SHA256).Hash.ToLowerInvariant()
-    $pointerSha = (Get-FileHash -LiteralPath $pointerPath -Algorithm SHA256).Hash.ToLowerInvariant()
     $alreadyPublished = ($remotePointerSha -eq $pointerSha)
     if (-not $alreadyPublished -and $remotePointerSha -ne [string]$receipt.basePointerSha256) {
         throw "Remote catalog pointer changed from the package baseline. Expected generation $($receipt.baseGeneration); found $($remotePointer.generation). No catalog objects were written."
@@ -187,6 +266,12 @@ try {
     }
     Verify-RemoteObject ([string]$pointer.manifestKey) $manifestItem.Length $manifestSha
 
+    # Persist the exact outgoing resource keys before the mutable pointer changes.
+    # A restart can read this receipt after the Actions runner and package vanish.
+    Put-RemoteObject $cleanupKey $cleanupPath "application/json; charset=utf-8"
+    Verify-RemoteObject $cleanupKey $cleanupItem.Length $cleanupSha
+    if ($InterruptBeforePointerSwitch) { throw "Injected local interruption before catalog pointer switch." }
+
     if (-not $alreadyPublished) {
         Put-RemoteObject "catalog/published.json" $pointerPath "application/json; charset=utf-8"
     }
@@ -198,15 +283,30 @@ try {
     $remoteChecked++
     $publishedBytes += $pointerItem.Length
 
+    # The cleanup command persists pending state, waits the full grace interval
+    # and then checks live references before each idempotent deletion.
+    $cleanupHelper = Join-Path $PSScriptRoot "cleanup-increment-7-catalog.py"
+    $cleanupArguments = @($cleanupHelper, "--generation", [string]$pointer.generation,
+                          "--lock-held", "--grace-seconds", [string]$GraceSeconds)
+    if ($localStoreRoot) { $cleanupArguments += @("--local-store", $localStoreRoot) }
+    if ($InterruptDuringGrace) { $cleanupArguments += "--interrupt-during-grace" }
+    if ($InjectDeleteFailureAfter) { $cleanupArguments += @("--fail-after-deletes", [string]$InjectDeleteFailureAfter) }
+    & python @cleanupArguments | Out-Host
+    if ($LASTEXITCODE -ne 0) { throw "Catalog pointer was published, but retirement cleanup remains pending. Rerun this publication or the standalone cleanup command." }
+    $graceApplied = @($cleanup.retired).Count -gt 0
+
     [pscustomobject]@{
         result = "PASS"
-        target = "remote R2 bucket $bucket"
+        target = if ($localStoreRoot) { "isolated local store" } else { "remote R2 bucket $bucket" }
         generation = $pointer.generation
         entries = $manifest.entries.Count
         newDataObjects = $receipt.newObjectCount
         remoteObjectsReadChecked = $remoteChecked
         readCheckedBytes = $publishedBytes
         pointerPublishedLast = $true
+        cleanupReceiptKey = $cleanupKey
+        cleanupReceiptSha256 = $cleanupSha
+        graceSeconds = if ($graceApplied) { $GraceSeconds } else { 0 }
         resumedAlreadyPublishedGeneration = $alreadyPublished
     } | ConvertTo-Json -Depth 3
 } finally {
