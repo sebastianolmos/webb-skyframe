@@ -1,59 +1,53 @@
-# webb-skyframe
+# Webb Skyframe
 
-Explore James Webb Space Telescope observations through interactive cards showing what Webb captured, where it was, and where it pointed.
+Explore the sky one James Webb Space Telescope observation at a time. Each card pairs a real infrared image from Webb's NIRCam camera with a map of the constellation it was pointing at and a diagram of where the telescope was halfway through the exposure.
 
-Choose another public, calibrated NIRCam exposure to see its monochrome image, its field in the constellation and Webb's position at mid-exposure. The local synthetic orbital playground and shared SVG card renderer are implemented. The synthetic GitHub Worker is deployed with a private R2 bucket; after adding no-store cache directives, owner checks reported 5-7 second Camo updates with Age 0 and successful clicks on desktop and phone. Local checks now cover failure preservation and overlapping requests. The deployed Worker passed HTTP and validator checks; a ten-run Camo sample measured 5.4-7.0 second updates, with matching origin hashes. Increment 2 is validated with local failure and concurrency checks, deployed concurrent requests, and the ten-run timing sample. Real-science rendering, collection, catalog publication and portfolio controls remain planned.
+[Explore the cards on my portfolio](https://solmos.dev/en/projects/webb-skyframe/) · [Change the shared card on my GitHub profile](https://github.com/sebastianolmos)
 
-![Design reference showing a July exposure with a constellation overview and detail above the orbital diagram](july_loc_zoom.png)
+![A monochrome NIRCam exposure beside a map of Scutum and a diagram showing Webb's position and pointing direction](docs/evidence/increment-4/real-bundle/real-card.png)
 
-*July design reference supplied with the checkout. The photo, date, field and orbital markers illustrate the composition.*
+*Scutum, September 17, 2025. Webb observed this field through the F140M filter for program 09438. The purple square marks the center of the observed field. The orbital diagram uses positions from the time of the exposure and illustrative distances.*
 
-## Where the card will appear
+## What happens when you click Next?
 
-On the owner's GitHub profile, everyone sees the same current card. A Next link asks the Worker to publish a complete replacement and redirects to the profile. On the bilingual Hugo/Blowfish project page at solmos.dev, a shortcode and browser JavaScript keep the current exposure in each tab. Next requests another ID, preloads the image, then swaps the image, alt text and ID together. A failed load leaves the displayed card usable.
+Nathan Farlow's playable Pokémon README inspired me to build something interactive on my own GitHub profile. I wanted a visitor to be able to change the image with a click, without a commit or a GitHub Actions run for each request. [Nathan's write-up](https://farlow.dev/2025/05/19/pokemon-on-github-profile)
 
-Both surfaces use one catalog and one TypeScript SVG renderer. A Python collector prepares accepted photos, sky geometry and orbits ahead of time. A Cloudflare Worker reads a private R2 bucket. Visitors can explore the published observations while the collector is offline.
+- **On GitHub**, everyone sees the same card. The README embeds an image at a fixed URL. **Next** sends the visitor to a Cloudflare Worker, which picks another observation, renders a complete SVG, saves it at that URL and redirects back to the profile. If rendering fails, the previous card stays available.
+- **On the portfolio**, each tab explores the same catalog independently. **Next** asks the Worker for a random observation, excluding the one on screen when alternatives exist. The tab loads the new SVG before replacing the image and its description.
 
-## Reproducing the work
+## Where the cards come from
 
-Start with the [architecture and selection algorithm](docs/architecture.md), [card geometry and preload contract](docs/card-design.md) and [seven demonstrable increments](docs/increments.md). From the repository root, run `npm install` and `npm run dev`, then open the local URL printed by Vite. Run `npm run build` for a production build. The playground uses synthetic vectors and needs no cloud or astronomy service. Later real-data runs will record product identity, processing versions, time and frame choices, catalog revisions and source credits.
+A Python collector reads public, calibrated NIRCam exposures from MAST. It converts the detector measurements into a grayscale image, maps the detector's center and corners to sky coordinates, and uses JPL Horizons to place Webb at the exposure midpoint. A GitHub Actions workflow prepares a preview for review. Once approved, it publishes the image and observation data to private Cloudflare R2 storage, then updates the catalog.
 
-To regenerate the five synthetic celestial card captures, install root dependencies and run `npm run render:sky-fixtures`. The script uses the retained `worker/src/fixtures/sample-photo.bin` raster and `synthetic-sky-1` inputs, then writes PNGs to `docs/evidence/increment-3/`. It needs a local Chrome/Chromium executable; set `BROWSER_BIN` if it is not found automatically. Worker checks use the locked Worker dependencies: from `worker/`, run `npm install` once, then `npm test -- --run`.
+When a visitor requests a card, the Worker reads those prepared files and uses the same TypeScript renderer for both sites. The resulting SVG includes the photograph, so a visitor can browse even while the astronomy services are offline.
 
-To recheck the retained increment 4 sky-source boundaries, run `node scripts/audit-sky-sources.mjs` from the repository root. This reads the archived HYG subset and constellation-line file and reports counts and coordinate ranges.
+<!-- When the project post is published, insert its Markdown link here: How I built Webb Skyframe. -->
 
-To recreate the increment 4 FITS tool environment on Windows, run `python -m venv .venv`, then `.venv\Scripts\python.exe -m pip install -r requirements-astronomy.lock`. With the local calibrated FITS at the repository root and network access to JPL, run `.venv\Scripts\python.exe scripts/verify-real-fits.py`; it reads the JWST GWCS from the FITS ASDF extension, checks center/corners and constellation, and compares the observation-time spacecraft vector with Horizons. The real product is a local ignored input and is not included in this repository.
+## Stack and services
 
-The first real-bundle preparation queries Horizons and retains its exact vector response as `docs/evidence/increment-4/real-bundle/horizons-inputs.json`. Once the local ignored FITS/PNG, that response snapshot and the audited sky sources are present, rebuild the bundle without network access using `.venv\Scripts\python.exe scripts/build-real-bundle.py --offline`. Render the card from those files using `npm run render:real-card`; the renderer blocks `fetch` and creates the SVG and PNG captures in the bundle directory. A local Chrome/Chromium executable is required for the PNG capture; set `BROWSER_BIN` if needed.
+| Component | Technologies and role |
+| --- | --- |
+| Astronomy data | MAST supplies calibrated Webb exposures. JPL Horizons supplies positions for Webb, Earth and the Moon. |
+| Science processing | Python uses Astroquery to query the astronomy services, Astropy and GWCS to read FITS files and map detector pixels onto the sky, and NumPy and Pillow to produce grayscale previews. |
+| Card rendering and delivery | A Cloudflare Worker runs the shared TypeScript renderer and serves each card as an SVG with an embedded PNG. Cloudflare R2 stores the catalog, prepared inputs and current GitHub card. |
+| Catalog updates | GitHub Actions prepares candidates for review and publishes approved observations. |
+| Portfolio | A Hugo shortcode displays the card. Browser JavaScript handles selection and image loading within each tab. |
 
-To run the increment 4 acceptance and failure matrix against the same ignored FITS and retained offline bundle, run `.venv\Scripts\python.exe scripts/check-increment-4-acceptance.py`. It rebuilds and renders twice to verify byte reproducibility, then exercises invalid/missing inputs in temporary directories and writes the results to `docs/evidence/increment-4/acceptance.json`. It does not modify the source FITS or PNG.
+## Run locally
 
-To collect real exposures from other calendar months, run `.venv\Scripts\python.exe scripts/collect-monthly-exposures.py`. By default it keeps the existing September 2025 reference, revalidates the accepted May sample, then searches MAST for a public NIRCam science image in July 2025. Use `--months 2025-05,2025-07` to spell out that selection or pass different comma-separated `YYYY-MM` values. The archive selection follows `probar_webb.py`: public JWST NIRCam science observations with calibrated `_cal.fits` products. Each candidate is checked by the original `leer_exposicion` method and the recovered `visual-filter-1` rule in `scripts/visual_eligibility.py`: background brightness at most 45 passes; brightness below 90 passes only when total jump is at most 0.10. There is no file-size ceiling, detector preference or filter preference. Increment 4 additionally needs evaluable ASDF/GWCS metadata for the sky footprint and ephemerides for the orbit panel; those are technical rendering requirements. The collector then runs the independent FITS/Horizons check, two offline bundle rebuilds and two byte-identical offline renders. FITS downloads stay under ignored `downloads/increment-4/`; accepted bundle JSON, embedded PNG and card captures go under `docs/evidence/increment-4/monthly-exposures/`. MAST discovery and Horizons verification need network access; the accepted bundle can then be rebuilt and rendered offline.
+From the repository root, start the interactive orbit playground with Node.js and npm:
 
-The collector uses the MAST target name when a FITS omits `TARGNAME`, and labels it `unknown` only if both sources lack a name. MAST requests time out after 90 seconds by default; change this with `--mast-timeout-seconds`. It prints the current discovery/build stage and periodic MAST product-query progress so a slow archive request is distinguishable from a stalled process. Revalidate existing local monthly bundles without MAST discovery using an explicit month list, for example `--months 2025-01,2025-05,2025-07`. A partial month run replaces only those months in `monthly-coverage.json` and preserves previously recorded months.
+```sh
+npm ci
+npm run dev
+```
 
-The real card uses the increment 1 compact orbit renderer. At the exposure epoch, real Earth, Moon and Webb vectors set the corresponding marker phases, and the real field vector sets the purple pointing arrow, like setting the playground controls. The orbit curves, loop sizes and distances remain illustrative; the complete time-sampled Horizons tracks are retained in the offline bundle. L2 is the documented radial estimate. The sky overview contains only the target constellation figure. The paired local reference view spans 5° around a point between the field and nearest figure vertex; the purple square at the actual field center is symbolic. The detector's true WCS corners remain in `sky.json`.
+Open the local URL printed by Vite and move the controls to explore how the orbital diagram represents position and pointing. The playground uses synthetic data and runs without cloud credentials.
 
-To tune the real sky panel before rendering, edit `REAL_CARD_SKY_PRESENTATION` in `src/real-card-presentation.ts`: `constellationOverviewZoom` is a multiplier (`1.0` fits the current view; greater values zoom in), and `pointingReferenceSquareSize` sets the symbolic Webb-pointing square in SVG units for the right-hand local panel. Then rerun `npm run render:real-card` to inspect the PNG. The purple outline on the constellation panel selects the region shown on the right; white dots mark the constellation's catalog vertices.
+To render the **real Scutum card** shown above from the included data, run `npm run render:real-card`. This writes `real-card.svg` and `real-card.png` in the [sample directory](docs/evidence/increment-4/real-bundle/). The PNG capture requires Chrome or Chromium. Set `BROWSER_BIN` to its executable if needed.
 
-The playground will run without cloud accounts. Hosted experiments will require a GitHub profile and Actions setup, a Cloudflare account with a Worker and private R2 Standard bucket, and access to the portfolio for shortcode integration. Dependency pins, local setup and deployment commands belong to the increments that verify them.
+For the service tests, run `npm ci` and `npm test -- --run` from `worker/`. The [architecture](docs/architecture.md), [card design](docs/card-design.md) and [implementation and verification notes](docs/increments.md) cover the HTTP routes, science inputs and publication checks.
 
-## Increment 5 local catalog package
+## Credits and license
 
-To recreate the six-entry publication package, run `python scripts/prepare-increment-5-catalog.py` from the repository root. This validates and packages the existing accepted January, April, May, June, July and August 2025 increment-4 bundles under `docs/evidence/increment-5/catalog/`; it performs no archive downloads and makes no remote R2 writes. See the [catalog preparation evidence](docs/evidence/increment-5/catalog/README.md). The published production generation and route results are recorded in [increment 5 production evidence](docs/evidence/increment-5/worker-production.md).
-
-To exercise the Worker routes with those six entries, from `worker/` run `powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\scripts\seed-increment-5-local-r2.ps1`, `npx.cmd wrangler types`, `npx.cmd tsc --noEmit`, `npx.cmd tsc --noEmit -p test/tsconfig.json`, `npm.cmd test -- --run`, then `npm.cmd run dev -- --local --ip 127.0.0.1 --port 8787`. In a second terminal in `worker/`, run `powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\scripts\check-increment-5-local.ps1`. This uses Wrangler's local R2 simulation only. See [local Worker route evidence](docs/evidence/increment-5/worker-local.md) for the observed responses and remaining integration work.
-
-To redeploy the Worker, run `npx.cmd wrangler deploy` from `worker/` after authenticating Wrangler. To publish the checked-in six-entry package to the configured remote R2 bucket, run `powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\scripts\publish-increment-5-remote-r2.ps1` from `worker/`. The publisher verifies local hashes, uploads and reads back immutable objects, then publishes the manifest and pointer last; it does not delete objects. These remote commands require the authorized Cloudflare account and were exercised for the production deployment recorded in [Worker production evidence](docs/evidence/increment-5/worker-production.md).
-
-## Increment 7 local retirement selection
-
-From the repository root, run `python -m unittest discover -s scripts -p test_catalog_retention.py -v`. The test calls the catalog preparer and publisher through their normal entry points with three synthetic cards and a limit of two. It interrupts publication before and after the pointer switch, injects a partial deletion failure, then retries and verifies that exclusive resources disappear while the shared dependency and GitHub SVG survive. It uses a temporary directory under ignored `downloads/increment-6/` and does not access R2. Four tests passed on 2026-12-01. Run `cd worker; npm.cmd test -- --run` for the route checks, which passed 17 tests including the retired URL and durable current SVG. See the [retirement selection](docs/evidence/increment-7/retirement-selection.md), [publication ordering](docs/evidence/increment-7/dependency-first-publication.md), [grace interval](docs/evidence/increment-7/grace-interval.md), [cleanup](docs/evidence/increment-7/cleanup.md), and [approved Actions runs](docs/evidence/increment-7/actions-trial.md) evidence.
-
-## License and credits
-
-Sebastian Olmos develops webb-skyframe independently of the mission and archive. The [MIT license](LICENSE) covers original software and associated documentation. Science files, derived or credited photos, catalogs, third-party icons, logos and imagery within the mockups retain their source terms. The checkout supplies the design references without individual photo or telescope-art credits. Identify their original creators and terms before reusing those elements in a production card.
-
-Credit NASA/ESA/CSA James Webb Space Telescope observations, the observing program and team, and MAST at STScI. MAST describes most holdings as public domain and lists exceptions and mission-specific acknowledgement guidance. Carry the credit, original product URI, program and citation or dataset DOI where available with each published observation. The local example identifies program **09438**, product **jw09438007001_03103_00002_nrca3_cal.fits**, detector NRCA3 and filter F140M. [MAST product download](https://mast.stsci.edu/api/v0.1/Download/file?uri=mast:JWST/product/jw09438007001_03103_00002_nrca3_cal.fits) · [MAST data use](https://archive.stsci.edu/publishing/data-use) · [MAST attribution guidance](https://archive.stsci.edu/publishing/data-attributions)
-
-Credit JPL Horizons for production ephemerides and each adopted sky dataset's authors and upstream catalogs. The profile interaction draws on Farlow's linked-image technique. [Horizons](https://ssd-api.jpl.nasa.gov/doc/horizons.html) · [Profile README technique](https://farlow.dev/2025/05/19/pokemon-on-github-profile)
+Webb Skyframe is an independent project by Sebastian Olmos. Original code and documentation are [MIT licensed](LICENSE). Observations are credited to NASA/ESA/CSA, the observing teams and MAST at STScI. Spacecraft positions come from JPL Horizons. Images and sky catalogs retain their source terms. [Sample observation and credits](docs/evidence/increment-4/real-bundle/observation.json) · [Sky data sources and licenses](docs/evidence/increment-4/sky-sources/README.md)
