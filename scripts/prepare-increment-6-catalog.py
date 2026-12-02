@@ -282,12 +282,23 @@ def main() -> None:
     output_objects: dict[str, bytes] = {}
     source_records = []
     duplicates_same_id = 0
+    published_rows_without_local_bundle = []
     for _candidate_key, row in approved_rows:
-        if str(row.get("productId") or "") in retired_ids:
+        product_id = str(row.get("productId") or "")
+        if product_id in retired_ids:
             continue
         month = str(row.get("month") or "")
         if not re.fullmatch(r"\d{4}-(0[1-9]|1[0-2])", month):
             raise ValueError(f"Invalid month in owner-approval journal: {month!r}")
+        # Actions restores only the candidate bundle. Older approvals already
+        # present in the published base manifest need no local bundle to carry
+        # forward. When one is available, retain the existing version check.
+        if product_id in entries_by_id:
+            bundle = (ROOT / str(row.get("bundle") or "")).resolve()
+            if not (bundle / "observation.json").is_file():
+                duplicates_same_id += 1
+                published_rows_without_local_bundle.append(product_id)
+                continue
         entry, files = prepare_approved_bundle(row, month, generation)
         existing = entries_by_id.get(entry["id"])
         if existing:
@@ -418,6 +429,7 @@ def main() -> None:
         "ownerApprovedSourceCount": len(approved_rows),
         "newEntries": len(source_records),
         "duplicateSameVersionEntriesSkipped": duplicates_same_id,
+        "publishedRowsWithoutLocalBundleSkipped": sorted(set(published_rows_without_local_bundle)),
         "newObjectCount": len(output_objects),
         "newObjectBytes": sum(map(len, output_objects.values())),
         "activeReferencedObjectCount": len(active_key_bytes),

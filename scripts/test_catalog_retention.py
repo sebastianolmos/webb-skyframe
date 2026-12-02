@@ -116,7 +116,11 @@ class CatalogRetentionTests(unittest.TestCase):
             self.assertEqual([item["id"] for item in preview["plannedRetirements"]], ["a"])
             self.assertEqual(preview["plannedRetirements"][0]["sharedKeys"], [b["objectKeys"]["sky"]])
 
-            approved = {"synthetic": {"status": "owner-approved", "month": "2026-12", "productId": "c", "bundle": "fixture:c"}}
+            approved = {
+                "old-published": {"status": "owner-approved", "month": "2026-11", "productId": "a",
+                                  "bundle": "downloads/increment-6/prepared/2026-11/missing-historical-bundle"},
+                "synthetic": {"status": "owner-approved", "month": "2026-12", "productId": "c", "bundle": "fixture:c"},
+            }
             arguments = [str(script_path), "--base-catalog", str(base), "--generation", "generation-c", "--output", str(output)]
             with patch.object(preparer, "MAX_ACTIVE_CARDS", 2), patch.object(preparer, "latest_outcomes", return_value=approved), patch.object(preparer, "prepare_approved_bundle", return_value=(c, c_files)), patch.object(sys, "argv", arguments), contextlib.redirect_stdout(io.StringIO()):
                 preparer.main()
@@ -133,6 +137,7 @@ class CatalogRetentionTests(unittest.TestCase):
             self.assertEqual(manifest["retired"], [{"id": "a", "cardVersion": a["cardVersion"]}])
             self.assertEqual(receipt["entryCount"], 2)
             self.assertEqual(receipt["newObjectCount"], 4)
+            self.assertEqual(receipt["publishedRowsWithoutLocalBundleSkipped"], ["a"])
             self.assertEqual({item["key"] for item in receipt["newObjects"]}, set(c_files))
             self.assertEqual(cleanup["baseEntryCount"], 2)
             self.assertEqual(cleanup["manifestSha256"], pointer["manifestSha256"])
