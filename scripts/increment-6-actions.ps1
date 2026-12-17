@@ -47,6 +47,7 @@ function Copy-ReviewPayload([string]$Root, [string]$CandidateMonth) {
     $candidatePath = Join-Path $Root "candidate.json"
     if (-not (Test-Path -LiteralPath $candidatePath -PathType Leaf)) { throw "Review artifact is missing candidate.json." }
     $candidate = Get-Content -LiteralPath $candidatePath -Raw | ConvertFrom-Json
+    if ($candidate.schemaVersion -ne "actions-candidate-review-2") { throw "Review artifact has an unsupported candidate schema." }
     if ($candidate.month -ne $CandidateMonth) { throw "Review month does not match the artifact." }
     if ($ProductId -and $candidate.productId -ne $ProductId) { throw "Review product ID does not match the artifact." }
     $bundleName = [IO.Path]::GetFileName([string]$candidate.bundlePath)
@@ -144,6 +145,14 @@ if ($Operation -eq "prepare") {
     $bundleFullPath = [IO.Path]::GetFullPath((Join-Path $repoRoot $bundlePath))
     $allowedRoot = [IO.Path]::GetFullPath((Join-Path $preparedRoot $selectedMonth)).TrimEnd([IO.Path]::DirectorySeparatorChar) + [IO.Path]::DirectorySeparatorChar
     if (-not $bundleFullPath.StartsWith($allowedRoot, [StringComparison]::OrdinalIgnoreCase)) { throw "Candidate bundle escaped its month preparation directory." }
+    $renderReceiptPath = Join-Path $bundleFullPath "render-receipt.json"
+    if (-not (Test-Path -LiteralPath $renderReceiptPath -PathType Leaf)) { throw "Candidate bundle is missing render-receipt.json." }
+    $renderReceipt = Get-Content -LiteralPath $renderReceiptPath -Raw | ConvertFrom-Json
+    $renderVersionsPath = Join-Path $repoRoot "scripts/render-versions.json"
+    $expectedRenderVersion = [string](Get-Content -LiteralPath $renderVersionsPath -Raw | ConvertFrom-Json).realCard
+    if ($renderReceipt.result -ne "PASS" -or $renderReceipt.renderVersion -ne $expectedRenderVersion) {
+        throw "Candidate preview renderer '$($renderReceipt.renderVersion)' does not match required renderer '$expectedRenderVersion'."
+    }
     $bundleName = Split-Path -Leaf $bundleFullPath
     $payloadPrepared = Join-Path $runRoot (Join-Path "prepared" $selectedMonth)
     New-Item -ItemType Directory -Force -Path $payloadPrepared | Out-Null
@@ -153,8 +162,10 @@ if ($Operation -eq "prepare") {
     Copy-Item -LiteralPath (Join-Path $monthState "state.json") -Destination $payloadState -Force
     Copy-Item -LiteralPath $outcomesPath -Destination $payloadState -Force
     $candidateRecord = @{
-        schemaVersion = "actions-candidate-review-1"
+        schemaVersion = "actions-candidate-review-2"
         runId = $RunId
+        sourceRevision = [string]$env:GITHUB_SHA
+        renderVersion = [string]$renderReceipt.renderVersion
         month = $selectedMonth
         productId = [string]$candidate.productId
         dataURI = [string]$candidate.dataURI
@@ -170,6 +181,8 @@ if ($Operation -eq "prepare") {
     $candidateRecord | ConvertTo-Json -Depth 8 | Set-Content -LiteralPath $candidatePath -Encoding utf8
     "month=$selectedMonth" | Add-Content -LiteralPath $env:GITHUB_OUTPUT -Encoding utf8
     "product_id=$($candidateRecord.productId)" | Add-Content -LiteralPath $env:GITHUB_OUTPUT -Encoding utf8
+    "render_version=$($candidateRecord.renderVersion)" | Add-Content -LiteralPath $env:GITHUB_OUTPUT -Encoding utf8
+    "source_revision=$($candidateRecord.sourceRevision)" | Add-Content -LiteralPath $env:GITHUB_OUTPUT -Encoding utf8
     "artifact_root=downloads/increment-6/actions-artifact" | Add-Content -LiteralPath $env:GITHUB_OUTPUT -Encoding utf8
     exit 0
 }

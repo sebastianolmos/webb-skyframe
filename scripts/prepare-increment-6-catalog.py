@@ -25,7 +25,6 @@ DEFAULT_BASE_CATALOG = ROOT / "docs/evidence/increment-5/catalog"
 DEFAULT_OUTPUT_ROOT = ROOT / "downloads/increment-6"
 RESOURCE_LIMIT = 8_000_000
 MANIFEST_LIMIT = 4_000_000
-RENDER_VERSION = "real-card-2"
 ID_PATTERN = re.compile(r"^[a-z0-9][a-z0-9_-]{0,99}$")
 HASH_PATTERN = re.compile(r"^[a-f0-9]{64}$")
 GENERATION_PATTERN = re.compile(r"^[a-z0-9][a-z0-9._-]{0,99}$")
@@ -40,6 +39,34 @@ def read_json(path: Path) -> dict[str, Any]:
     if not isinstance(value, dict):
         raise ValueError(f"Expected a JSON object: {path}")
     return value
+
+
+def load_render_version() -> str:
+    version = read_json(ROOT / "scripts/render-versions.json").get("realCard")
+    if not isinstance(version, str) or not re.fullmatch(r"real-card-\d+", version):
+        raise ValueError("scripts/render-versions.json must define a valid realCard renderer version")
+    return version
+
+
+RENDER_VERSION = load_render_version()
+
+
+def validate_render_receipt(bundle: Path, product_id: str) -> None:
+    receipt = read_json(bundle / "render-receipt.json")
+    if receipt.get("result") != "PASS":
+        raise ValueError(f"{product_id}: card preview render did not report PASS")
+    if receipt.get("renderVersion") != RENDER_VERSION:
+        raise ValueError(
+            f"{product_id}: card preview uses renderer {receipt.get('renderVersion')!r}; "
+            f"expected {RENDER_VERSION!r}"
+        )
+    for extension in ("svg", "png"):
+        path = bundle / f"real-card.{extension}"
+        metadata = receipt.get(extension)
+        if (not path.is_file() or not isinstance(metadata, dict) or
+            metadata.get("bytes") != path.stat().st_size or
+            metadata.get("sha256") != digest(path.read_bytes())):
+            raise ValueError(f"{product_id}: rendered card {extension.upper()} does not match its receipt")
 
 
 def write_json(path: Path, value: Any) -> None:
@@ -127,6 +154,7 @@ def prepare_approved_bundle(row: dict[str, Any], month: str, generation: str) ->
     product_id = str(product.get("id") or "")
     if product_id != str(row.get("productId") or "") or not ID_PATTERN.fullmatch(product_id):
         raise ValueError(f"Approved outcome and bundle product IDs differ: {product_id!r}")
+    validate_render_receipt(bundle, product_id)
     if observation.get("schemaVersion") != "real-exposure-1":
         raise ValueError(f"{product_id}: unsupported observation schema")
     if observation.get("versions", {}).get("filter") != "visual-filter-1":

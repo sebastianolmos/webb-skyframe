@@ -16,6 +16,10 @@ require.extensions[".ts"] = (module, filename) => {
 };
 
 const root = path.resolve(__dirname, "..");
+const renderVersion = JSON.parse(fs.readFileSync(path.join(root, "scripts", "render-versions.json"), "utf8")).realCard;
+if (typeof renderVersion !== "string" || !/^real-card-\d+$/.test(renderVersion)) {
+  throw new Error("scripts/render-versions.json must define a valid realCard renderer version");
+}
 const bundle = path.resolve(process.argv[2] || path.join(root, "docs", "evidence", "increment-4", "real-bundle"));
 const observation = JSON.parse(fs.readFileSync(path.join(bundle, "observation.json"), "utf8"));
 const sky = JSON.parse(fs.readFileSync(path.join(bundle, "sky.json"), "utf8"));
@@ -90,6 +94,7 @@ try {
   }
   const receipt = {
     result: "PASS",
+    renderVersion,
     network: "disabled; render entry uses only JSON and PNG files from this bundle",
     node: process.version,
     renderer: `TypeScript ${ts.version}`,

@@ -58,6 +58,41 @@ class CatalogRetentionTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             retire_to_limit(entries, [{"id": "a", "cardVersion": "a-version"}], cohorts, 2)
 
+    def test_preparer_rejects_stale_renderer_and_modified_preview(self) -> None:
+        script_path = Path(__file__).with_name("prepare-increment-6-catalog.py")
+        spec = importlib.util.spec_from_file_location("catalog_preparer_render_receipt_test", script_path)
+        assert spec is not None and spec.loader is not None
+        preparer = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(preparer)
+
+        with tempfile.TemporaryDirectory() as temporary:
+            bundle = Path(temporary)
+            outputs = {
+                "svg": b"<svg></svg>",
+                "png": b"rendered-png-fixture",
+            }
+            receipt = {"result": "PASS", "renderVersion": preparer.RENDER_VERSION}
+            for extension, payload in outputs.items():
+                (bundle / f"real-card.{extension}").write_bytes(payload)
+                receipt[extension] = {
+                    "bytes": len(payload),
+                    "sha256": hashlib.sha256(payload).hexdigest(),
+                }
+            receipt_path = bundle / "render-receipt.json"
+            receipt_path.write_text(json.dumps(receipt))
+
+            preparer.validate_render_receipt(bundle, "fixture")
+            receipt["renderVersion"] = "real-card-1"
+            receipt_path.write_text(json.dumps(receipt))
+            with self.assertRaisesRegex(ValueError, "expected 'real-card-2'"):
+                preparer.validate_render_receipt(bundle, "fixture")
+
+            receipt["renderVersion"] = preparer.RENDER_VERSION
+            receipt_path.write_text(json.dumps(receipt))
+            (bundle / "real-card.png").write_bytes(b"modified-png-fixture")
+            with self.assertRaisesRegex(ValueError, "PNG does not match its receipt"):
+                preparer.validate_render_receipt(bundle, "fixture")
+
     def test_preparer_entry_point_publishes_two_of_three_synthetic_cards(self) -> None:
         script_path = Path(__file__).with_name("prepare-increment-6-catalog.py")
         spec = importlib.util.spec_from_file_location("catalog_preparer_for_test", script_path)

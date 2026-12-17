@@ -18,7 +18,9 @@ DEFAULT_OUTPUT = ROOT / "docs/evidence/increment-5/catalog"
 EXPECTED_MONTHS = ("2025-01", "2025-04", "2025-05", "2025-06", "2025-07", "2025-08")
 CATALOG_VERSION = "published-demo-1"
 SCHEMA_VERSION = "real-exposure-1"
-RENDER_VERSION = "real-card-2"
+RENDER_VERSION = json.loads((ROOT / "scripts/render-versions.json").read_text(encoding="utf-8")).get("realCard")
+if not isinstance(RENDER_VERSION, str):
+    raise ValueError("scripts/render-versions.json must define a realCard renderer version")
 
 
 def digest(data: bytes) -> str:

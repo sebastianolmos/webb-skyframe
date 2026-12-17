@@ -56,6 +56,8 @@ jobs:
     outputs:
       month: ${{ steps.prepare.outputs.month }}
       product_id: ${{ steps.prepare.outputs.product_id }}
+      render_version: ${{ steps.prepare.outputs.render_version }}
+      source_revision: ${{ steps.prepare.outputs.source_revision }}
       artifact_root: ${{ steps.prepare.outputs.artifact_root }}
     env:
       AWS_ACCESS_KEY_ID: ${{ secrets.CLOUDFLARE_R2_READ_ACCESS_KEY_ID }}
@@ -125,6 +127,8 @@ jobs:
         env:
           MONTH: ${{ steps.prepare.outputs.month }}
           PRODUCT_ID: ${{ steps.prepare.outputs.product_id }}
+          RENDER_VERSION: ${{ steps.prepare.outputs.render_version }}
+          SOURCE_REVISION: ${{ steps.prepare.outputs.source_revision }}
           ARTIFACT_URL: ${{ steps.upload.outputs.artifact-url }}
         run: |
           $retirement = Get-Content -LiteralPath downloads/increment-6/actions-artifact/retirement-preview.json -Raw | ConvertFrom-Json
@@ -136,6 +140,8 @@ jobs:
 
           - Exposure month (UTC): $env:MONTH
           - Product: $env:PRODUCT_ID
+          - Renderer: $env:RENDER_VERSION
+          - Source revision: $env:SOURCE_REVISION
           - Active cards now: $($retirement.baseEntryCount)
           - Active-card limit: $($retirement.activeCardLimit)
           - Planned retirement: $retiredId ($exclusiveCount exclusive resource keys)
@@ -161,6 +167,7 @@ jobs:
       WEBB_SKYFRAME_R2_BUCKET: ${{ vars.WEBB_SKYFRAME_R2_BUCKET }}
       REVIEW_MONTH: ${{ needs.prepare.outputs.month }}
       REVIEW_PRODUCT_ID: ${{ needs.prepare.outputs.product_id }}
+      REVIEW_RENDER_VERSION: ${{ needs.prepare.outputs.render_version }}
       REVIEWER: ${{ github.actor }}
       ACTIONS_RUN_ID: ${{ github.run_id }}
     steps:
@@ -181,6 +188,26 @@ jobs:
           name: candidate-review
           path: downloads/increment-6/actions-artifact
 
+      - name: Reject stale or mismatched review artifacts
+        run: |
+          $candidatePath = "downloads/increment-6/actions-artifact/candidate.json"
+          if (-not (Test-Path -LiteralPath $candidatePath -PathType Leaf)) { throw "Review artifact is missing candidate.json." }
+          $candidate = Get-Content -LiteralPath $candidatePath -Raw | ConvertFrom-Json
+          if ($candidate.schemaVersion -ne "actions-candidate-review-2") { throw "Review artifact has an unsupported candidate schema." }
+          if ($candidate.runId -ne $env:GITHUB_RUN_ID) { throw "Review artifact run ID does not match this workflow run." }
+          if ($candidate.sourceRevision -ne $env:GITHUB_SHA) { throw "Review artifact source revision does not match this workflow run." }
+          if ($candidate.renderVersion -ne $env:REVIEW_RENDER_VERSION) { throw "Review artifact renderer does not match the prepared renderer output." }
+          $renderVersions = Get-Content -LiteralPath "scripts/render-versions.json" -Raw | ConvertFrom-Json
+          if ($candidate.renderVersion -ne $renderVersions.realCard) { throw "Review artifact was rendered with an outdated renderer." }
+          git fetch --no-tags --depth=1 origin main
+          if ($LASTEXITCODE -ne 0) { throw "Could not fetch the current main revision." }
+          $latestMainSha = (& git rev-parse FETCH_HEAD).Trim()
+          if ($LASTEXITCODE -ne 0) { throw "Could not resolve the current main revision." }
+          if ($latestMainSha -ne $env:GITHUB_SHA) {
+            throw "Preview source $env:GITHUB_SHA is stale; main is now $latestMainSha. Start a fresh workflow run from main and review its preview."
+          }
+        shell: pwsh
+
       - name: Restore reviewed candidate
         run: |
           & pwsh -NoProfile -ExecutionPolicy Bypass -File scripts/increment-6-actions.ps1 `
@@ -198,6 +225,17 @@ jobs:
         run: |
           python scripts/review-mast-month.py --month $env:REVIEW_MONTH --product-id $env:REVIEW_PRODUCT_ID --decision approve --reviewer $env:REVIEWER --reason "Approved from the GitHub Actions photo and card preview."
           python scripts/prepare-increment-6-catalog.py --base-catalog downloads/increment-6/actions-artifact/base-catalog --generation $env:GENERATION_ID --output downloads/increment-6/catalog-actions-$env:ACTIONS_RUN_ID
+        shell: pwsh
+
+      - name: Recheck main before R2 publication
+        run: |
+          git fetch --no-tags --depth=1 origin main
+          if ($LASTEXITCODE -ne 0) { throw "Could not fetch the current main revision." }
+          $latestMainSha = (& git rev-parse FETCH_HEAD).Trim()
+          if ($LASTEXITCODE -ne 0) { throw "Could not resolve the current main revision." }
+          if ($latestMainSha -ne $env:GITHUB_SHA) {
+          throw "Preview source $env:GITHUB_SHA became stale while the catalog was being prepared; main is now $latestMainSha. Start a fresh workflow run from main."
+          }
         shell: pwsh
 
       - name: Publish complete generation to R2

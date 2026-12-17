@@ -1,11 +1,14 @@
 param(
     [string]$Generation = "",
-    [string]$RenderVersion = "real-card-2"
+    [string]$RenderVersion = ""
 )
 
 $ErrorActionPreference = "Stop"
 $repoRoot = (Resolve-Path (Join-Path $PSScriptRoot "..")).Path
 Set-Location $repoRoot
+if (-not $RenderVersion) {
+    $RenderVersion = [string](Get-Content -LiteralPath (Join-Path $repoRoot "scripts/render-versions.json") -Raw | ConvertFrom-Json).realCard
+}
 $downloadsRoot = Join-Path $repoRoot "downloads\increment-6"
 $stamp = [DateTime]::UtcNow.ToString("yyyyMMddTHHmmssZ").ToLowerInvariant()
 if (-not $Generation) { $Generation = "published-render-$stamp" }
