@@ -11,6 +11,31 @@ Build a 1080 × 570 SVG with a dark ground. The references leave roughly 16 px o
 
 All four are illustrative. Keep the existing root paths while the assets live there. The intended permanent asset directory is `docs/mockups/`. Production uses measured positions even when a month label differs from a sketch.
 
+## Compact orbital-panel visual reference
+
+This is the owner-approved local README-card design as of 2026-12-17. The [real Scutum preview](../real-card-tangent-preview.png) shows the current compact render; the measurements below are its reproducible visual contract.
+
+The root Vite playground's compact mode calls `renderOrbit(..., "compact")` in `src/renderer.ts`. In this checkout, `src/card.ts` uses that same compact renderer, and the Worker calls `renderCard`; running `npm run dev` does not publish the working tree to the deployed Worker. If a deployed client or later implementation has a separate renderer, port this contract rather than approximating the appearance, then compare its card capture to the reference before release.
+
+**Earth orbit and month labels.** In SVG coordinates, the annual ellipse has semiaxes `a=355`, `b=132` and center `(520, 340)`. For Earth phase `φ`, its point is `(520 + a cos φ, 340 − b sin φ)`. In compact mode, shift the whole orbital diagram and month labels down by 56 units when `45° ≤ φ ≤ 135°`. Keep January (`Jan` in compact mode) at `(112, 346)`, July at `(930, 346)`, October at `(520, 191)` and April at `(520, 512)`, adding that same vertical shift to each label. Hide a month label when it is within 150 SVG units of the Earth marker.
+
+**Webb orbit.** Draw the illustrative Webb ellipse around L2 with `rx=68`, `ry=9`; therefore the long axis is the local x-axis after rotation. Its angle is a shortest-path, 50/50 blend between the original orientation (perpendicular to the Sun-to-Earth radial vector) and the Earth-orbit tangent direction. Because an ellipse axis has no arrow direction, interpolate modulo 180° and wrap the difference into `[-90°, 90°)`:
+
+```text
+alphaOriginal = atan2(-b sin φ, a cos φ) + 90°
+tangent       = (-a sin φ, -b cos φ)
+alphaTangent  = atan2(tangent.y, tangent.x)
+alphaWebb     = alphaOriginal + 0.5 × wrap180(alphaTangent - alphaOriginal)
+```
+
+Use `alphaWebb` both to rotate the ellipse and to map the Webb marker phase onto it. `physicalOrbitDiagram` must use the same angle when adapting the measured Webb–L2 vector. This is a display convention only: do not alter the exposure-epoch vectors, physical frames, time basis or measured Sun/Earth/L2/Webb inputs. Keep the compact Webb ellipse orange (`#ff8738`, 5.5-unit stroke); distinguish Webb's position with a cyan (`#5de0ff`) diamond of radius 14.5, without a white outline or a text label beside the marker.
+
+**Pointing and legend.** Draw the projected pointing vector as a purple (`#b56be6`) arrow. In compact SVG units, its tip is 54 units from Webb, the head is 20 units long and 12 units half-width; start the 5-unit purple shaft 16 units from Webb over a 10-unit dark (`#090b10`) underlay. Do not add a white outline. When the projected vector length is below `0.08`, omit the on-orbit arrow and show `⊙` or `⊗` in the legend according to the sign of its depth component.
+
+Retain the original Sun/Earth/Moon/L2 legend column. Place it on the half with fewer orbit bodies below the diagram center (`y=330`): x=28 on the left or x=850 on the right. Put Webb and Pointing in the adjacent inner column (x=180 or x=660 respectively), with text baselines y=552 and y=582 to align with Moon and L2. Keep the existing legend's vertical rows at y=492, 522, 552 and 582; use the cyan diamond for Webb and a purple right-arrow icon for Pointing.
+
+Any production-visible adoption of this design must increment the renderer version and produce the corresponding new card versions/URLs as required by the [architecture](architecture.md). Local preview acceptance is not evidence that a deployed Worker or portfolio has changed.
+
 ## Evidence in the checkout
 
 `probar_webb.py` defines `leer_exposicion(ruta, uri)`. It merges primary and SCI headers, checks NRC_IMAGE, position, pointing and SCI validity, and returns a full-resolution Pillow image and metadata dictionary. The driver shuffles public science observations in its fixed 2025-01-01 to 2026-02-01 search interval, samples up to 20, deduplicates product URIs within the run and saves FITS downloads and PNG/JSON pairs in `salida_webb_exp_2`. This harvesting stage records measurements; the separate owner review function `es_apta(metricas)` decides visual eligibility. Its exact rule is now versioned as [`visual-filter-1`](../scripts/visual_eligibility.py): accept when background brightness is at most 45/255, or when brightness is below 90/255 and normalized total jump is at most 0.10. Its Earth-relative estimate subtracts an Astropy Earth barycentric vector at the elapsed midpoint from header Webb XYZ, whose epoch is recorded separately.

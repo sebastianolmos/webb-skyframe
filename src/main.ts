@@ -16,7 +16,7 @@ const outputs = {
   longitude: document.querySelector<HTMLOutputElement>("#longitude-value")!,
   latitude: document.querySelector<HTMLOutputElement>("#latitude-value")!,
 };
-let preset: Preset = "march";
+let preset: Preset = "april";
 let phase: Phase = presetPhase(preset);
 let renderMode: RenderMode = "large";
 

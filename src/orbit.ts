@@ -1,15 +1,30 @@
 export type Vec3 = readonly [number, number, number];
 export type Phase = { earth: number; moon: number; webb: number; longitude: number; latitude: number };
-export type Preset = "march" | "july" | "november";
+export type Preset = "april" | "july" | "october";
 export type Scene = { sun: Vec3; earth: Vec3; moon: Vec3; l2: Vec3; webb: Vec3; pointing: Vec3; earthTrack: Vec3[]; moonTrack: Vec3[]; webbTrack: Vec3[]; phases: Pick<Phase, "earth" | "moon" | "webb"> };
 const angle = (degrees: number) => degrees * Math.PI / 180;
+export const EARTH_ORBIT_RADII = { horizontal: 355, vertical: 132 } as const;
+
+export function webbMajorAxisAngle(earthPhase: number): number {
+  const phase = angle(earthPhase);
+  const tangentX = -EARTH_ORBIT_RADII.horizontal * Math.sin(phase);
+  const tangentY = -EARTH_ORBIT_RADII.vertical * Math.cos(phase);
+  const tangentAngle = Math.atan2(tangentY, tangentX);
+  const radialAngle = Math.atan2(
+    -EARTH_ORBIT_RADII.vertical * Math.sin(phase),
+    EARTH_ORBIT_RADII.horizontal * Math.cos(phase),
+  ) + Math.PI / 2;
+  const difference = ((tangentAngle - radialAngle + Math.PI / 2) % Math.PI + Math.PI) % Math.PI - Math.PI / 2;
+  return radialAngle + difference * 0.5;
+}
+
 const add = (a: Vec3, b: Vec3): Vec3 => [a[0] + b[0], a[1] + b[1], a[2] + b[2]];
 const scale = (a: Vec3, s: number): Vec3 => [a[0] * s, a[1] * s, a[2] * s];
 
 const presets: Record<Preset, Phase> = {
-  march: { earth: 270, moon: 128, webb: 228, longitude: 52, latitude: 18 },
+  april: { earth: 270, moon: 128, webb: 228, longitude: 52, latitude: 18 },
   july: { earth: 0, moon: 36, webb: 48, longitude: 130, latitude: 24 },
-  november: { earth: 90, moon: 214, webb: 132, longitude: 310, latitude: -16 },
+  october: { earth: 90, moon: 214, webb: 132, longitude: 310, latitude: -16 },
 };
 
 export function presetPhase(name: Preset): Phase {

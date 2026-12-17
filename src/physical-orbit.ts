@@ -1,3 +1,5 @@
+import { webbMajorAxisAngle } from "./orbit";
+
 export type OrbitVector = readonly [number, number, number];
 
 /** Fully resolved, offline orbit inputs in heliocentric ecliptic J2000 km. */
@@ -30,12 +32,9 @@ export function physicalOrbitDiagram(scene: PhysicalOrbitScene): {
   const moonOffset = subtract(scene.moon, scene.earth);
   const moonPhase = Math.atan2(dot(moonOffset, scene.camera.v), dot(moonOffset, scene.camera.u)) * 180 / Math.PI;
 
-  // The existing Webb ellipse is aligned perpendicular to the Sunâ€“Earth line.
+  // Match the compact renderer's 50/50 blend of the radial-normal and tangent axes.
   // Resolve the real Webbâ€“L2 offset into those same screen axes for its slider phase.
-  const sunScreen: readonly [number, number] = [dot(scene.sun, scene.camera.u), -dot(scene.sun, scene.camera.v)];
-  const earthScreen: readonly [number, number] = [dot(scene.earth, scene.camera.u), -dot(scene.earth, scene.camera.v)];
-  const antisolarAngle = Math.atan2(earthScreen[1] - sunScreen[1], earthScreen[0] - sunScreen[0]);
-  const majorAngle = antisolarAngle + Math.PI / 2;
+  const majorAngle = webbMajorAxisAngle(earthPhase);
   const major: readonly [number, number] = [Math.cos(majorAngle), Math.sin(majorAngle)];
   const minor: readonly [number, number] = [-Math.sin(majorAngle), Math.cos(majorAngle)];
   const webbOffset = subtract(scene.webb, scene.l2);

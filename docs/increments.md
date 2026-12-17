@@ -4,7 +4,9 @@ Increment 1 is implemented and validated through repeated owner review of the pr
 
 ## 1. Local orbital playground
 
-**Accepted.** Built the pure TypeScript orbital scene and SVG renderer with synthetic March/July/November presets, phase and pointing controls, live labels and reset. The shared rendering seam is reused by later card work. See the [README](../README.md), [renderer source](../src/physical-orbit.ts) and [card composition](../src/card.ts).
+**Accepted.** Built the pure TypeScript orbital scene and SVG renderer with synthetic April/July/October presets, phase and pointing controls, live labels and reset. The shared rendering seam is reused by later card work. See the [README](../README.md), [renderer source](../src/physical-orbit.ts) and [card composition](../src/card.ts).
+
+**Compact README render refresh (owner-approved locally, 2026-12-17; not deployed).** The compact orbit preview now uses October/April for the top/bottom labels, retains Jan/July left/right, moves Webb and Pointing into the adaptive second legend column, distinguishes Webb with a cyan diamond, and uses the stronger purple pointing arrow. The Webb ellipse's long axis uses a shortest-path 50/50 angular blend between its original radial-normal orientation and the Earth-orbit tangent. The detailed geometry, colors, labels, legend alignment and production-parity requirements are in the [compact orbital-panel visual reference](card-design.md#compact-orbital-panel-visual-reference); the local real-card capture is [here](../real-card-tangent-preview.png). This records the Vite compact preview, not a deployment claim. Before adopting it in any deployed renderer, compare the rendered card against that reference and bump the renderer/card version as required by the architecture.
 
 ## 2. Two cards through the real GitHub profile
 
