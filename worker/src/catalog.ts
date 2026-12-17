@@ -218,7 +218,6 @@ export async function renderCatalogEntry(env: CatalogEnv, entry: CatalogEntry): 
   if (observation.schemaVersion !== "real-exposure-1" || observation.product?.id !== entry.id ||
       observation.metrics?.accepted !== true || observation.metrics?.filterVersion !== "visual-filter-1" ||
       observation.image?.format !== "image/png" || !Array.isArray(observation.image.size) ||
-      observation.versions?.render !== entry.versions.render ||
       skyBundle.schemaVersion !== "resolved-sky-1" || !validOrbitVersion ||
       !isTuple(skyScene?.center, 2) || !isTupleList(skyScene?.footprint, 2, 4) || skyScene.footprint.length !== 4 ||
       !isSegmentList(skyScene?.figureEdges) || !isTupleList(skyScene?.figureStars, 2, 1) ||

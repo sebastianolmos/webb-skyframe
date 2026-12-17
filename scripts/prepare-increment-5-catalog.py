@@ -18,7 +18,7 @@ DEFAULT_OUTPUT = ROOT / "docs/evidence/increment-5/catalog"
 EXPECTED_MONTHS = ("2025-01", "2025-04", "2025-05", "2025-06", "2025-07", "2025-08")
 CATALOG_VERSION = "published-demo-1"
 SCHEMA_VERSION = "real-exposure-1"
-RENDER_VERSION = "real-card-1"
+RENDER_VERSION = "real-card-2"
 
 
 def digest(data: bytes) -> str:
@@ -117,7 +117,15 @@ def main() -> None:
         hashes = {}
         object_keys = {}
         for kind, path in source_paths.items():
-            payload = path.read_bytes()
+            if kind == "observation":
+                catalog_observation = read_json(path)
+                catalog_versions = dict(catalog_observation.get("versions") or {})
+                catalog_versions.pop("render", None)
+                catalog_versions.pop("catalog", None)
+                catalog_observation["versions"] = catalog_versions
+                payload = (json.dumps(catalog_observation, indent=2, ensure_ascii=False, allow_nan=False) + "\n").encode("utf-8")
+            else:
+                payload = path.read_bytes()
             sha = digest(payload)
             key = f"{kind}/{product_id}/{sha}/{path.name}"
             objects[key] = payload

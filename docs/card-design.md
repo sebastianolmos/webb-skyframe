@@ -65,7 +65,8 @@ A published observation resolves every required (R) field and resource below. Op
 
 | Field | Type, units and requirement | Source → consumer |
 |---|---|---|
-| versions.schema / data / render / filter / catalog | R strings for structure, input revision, design, selection and sky data release | builder → validators, manifest, renderer. Published membership generation is separately versioned. |
+| observation.versions.data / filter | R strings for input-data and filter revisions | collector → observation validation and provenance |
+| catalog-entry.versions.schema / data / render / filter / catalog | R strings for schema, input data, renderer design, filter and catalog generation | catalog builder → manifest and Worker validation. Renderer and catalog versions do not belong to observation inputs. |
 | product.id / uri / file / program / mission / instrument | R strings, program preserves leading zeros | MAST and FITS → registry, attribution and labels |
 | product.target / detector / filter / pupil | O strings | FITS → alt and provenance |
 | provenance | R object with source revision or digest, processor versions and credit string, O program/team/DOI links | archive and collector → audit and credits |
@@ -86,7 +87,7 @@ A published observation resolves every required (R) field and resource below. Op
 
 ```json
 {
-  "versions": {"schema":"1","data":"fixture-1","render":"1","filter":"1","catalog":"toy-1"},
+  "versions": {"data":"fixture-1","filter":"1"},
   "product": {"id":"toy-a","uri":"fixture:toy-a","file":"toy-a_cal.fits","program":"00000","mission":"JWST","instrument":"NIRCAM","target":null,"detector":null,"filter":null,"pupil":null},
   "provenance":{"sourceRevision":"toy-a-1","processors":{"generator":"fixture-1"},"credit":"Synthetic demonstration"},
   "time":{"begin":"2025-01-01T00:00:00Z","middle":"2025-01-01T00:01:00Z","end":"2025-01-01T00:02:00Z","method":"elapsed-midpoint"},
@@ -97,6 +98,8 @@ A published observation resolves every required (R) field and resource below. Op
   "orbit":{"epochJdTdb":2460676.501495,"source":"synthetic","frame":"heliocentric-ecliptic-J2000","unit":"km","sun":[0,0,0],"earth":[150000000,0,0],"moon":[150380000,0,0],"l2":[151500000,0,0],"l2Method":"radial-1500000-km","webb":[151510000,100000,30000],"basis":[[1,0,0],[0,1,0],[0,0,1]],"pointing":[1,0,0],"tracks":{"earth":"orbits/toy-1/year","moon":"orbits/toy-1/lunation","webb":"orbits/toy-1/half-year"}}
 }
 ```
+
+The renderer version belongs to each catalog entry, not to the resolved observation. Legacy observation JSON may still contain `versions.render` or `versions.catalog`; readers ignore those fields when determining card identity. A renderer upgrade changes the catalog entry's renderer version and card URL while preserving every observation, photo, sky and orbit object key and digest. New observation bundles omit renderer and catalog versions.
 
 ## Time, image and sky construction
 

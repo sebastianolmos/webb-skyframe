@@ -25,6 +25,7 @@ DEFAULT_BASE_CATALOG = ROOT / "docs/evidence/increment-5/catalog"
 DEFAULT_OUTPUT_ROOT = ROOT / "downloads/increment-6"
 RESOURCE_LIMIT = 8_000_000
 MANIFEST_LIMIT = 4_000_000
+RENDER_VERSION = "real-card-2"
 ID_PATTERN = re.compile(r"^[a-z0-9][a-z0-9_-]{0,99}$")
 HASH_PATTERN = re.compile(r"^[a-f0-9]{64}$")
 GENERATION_PATTERN = re.compile(r"^[a-z0-9][a-z0-9._-]{0,99}$")
@@ -156,7 +157,15 @@ def prepare_approved_bundle(row: dict[str, Any], month: str, generation: str) ->
     resource_payloads: dict[str, bytes] = {}
     resource_digests: dict[str, dict[str, Any]] = {}
     for kind, source_path in resource_paths.items():
-        payload = source_path.read_bytes()
+        if kind == "observation":
+            catalog_observation = dict(observation)
+            catalog_versions = dict(observation.get("versions") or {})
+            catalog_versions.pop("render", None)
+            catalog_versions.pop("catalog", None)
+            catalog_observation["versions"] = catalog_versions
+            payload = (json.dumps(catalog_observation, indent=2, ensure_ascii=False, allow_nan=False) + "\n").encode("utf-8")
+        else:
+            payload = source_path.read_bytes()
         sha = digest(payload)
         member_name = source_path.name
         recorded = source_members.get(member_name)
@@ -203,11 +212,9 @@ def prepare_approved_bundle(row: dict[str, Any], month: str, generation: str) ->
         "observation": resource_digests["observation"]["sha256"],
         "orbit": resource_digests["orbit"]["sha256"],
         "photo": resource_digests["photo"]["sha256"],
-        "render": observation.get("versions", {}).get("render"),
+        "render": RENDER_VERSION,
         "sky": resource_digests["sky"]["sha256"],
     }
-    if not isinstance(card_basis["render"], str) or not card_basis["render"]:
-        raise ValueError(f"{product_id}: missing renderer version")
     card_version = digest(json.dumps(card_basis, sort_keys=True, separators=(",", ":")).encode("utf-8"))
     object_keys: dict[str, str] = {}
     files: dict[str, bytes] = {}
@@ -228,7 +235,7 @@ def prepare_approved_bundle(row: dict[str, Any], month: str, generation: str) ->
         "versions": {
             "schema": observation["schemaVersion"],
             "data": observation["versions"]["data"],
-            "render": observation["versions"]["render"],
+            "render": RENDER_VERSION,
             "filter": observation["versions"]["filter"],
             "catalog": generation,
         },

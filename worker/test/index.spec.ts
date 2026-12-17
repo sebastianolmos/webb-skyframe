@@ -64,6 +64,13 @@ describe("GitHub card Worker routes", () => {
 		const firstObject = await env.CARDS_BUCKET.get(CURRENT_KEY);
 		const firstId = firstObject?.customMetadata?.id;
 		expect(["fixture-a", "fixture-b"]).toContain(firstId);
+		const firstSvg = await currentSvg();
+		expect(firstSvg).toContain("data:image/png;base64,");
+		expect(firstSvg).toContain('class="orbit-months"');
+		expect(firstSvg).toContain('class="webb-marker"');
+		expect(firstSvg).toContain('class="pointing-vector-head"');
+		expect(firstSvg).toContain(">October</text>");
+		expect(firstSvg).toContain(">April</text>");
 
 		const second = await call("/github/next");
 		expect(second.status).toBe(302);

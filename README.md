@@ -4,7 +4,7 @@ Explore the sky one James Webb Space Telescope observation at a time. Each card 
 
 [Explore the cards on my portfolio](https://solmos.dev/en/projects/webb-skyframe/) · [Change the shared card on my GitHub profile](https://github.com/sebastianolmos)
 
-![A monochrome NIRCam exposure beside a map of Scutum and a diagram showing Webb's position and pointing direction](docs/evidence/increment-4/real-bundle/real-card.png)
+![A monochrome NIRCam exposure beside a map of Scutum and an updated diagram showing Webb's position and pointing direction](docs/evidence/compact-orbit-correction/real-bundle/real-card.png)
 
 *Scutum, September 17, 2025. Webb observed this field through the F140M filter for program 09438. The purple square marks the center of the observed field. The orbital diagram uses positions from the time of the exposure and illustrative distances.*
 

@@ -489,7 +489,7 @@ def main() -> None:
     obs_path = out / "observation.json"
     observation = {
         "schemaVersion": "real-exposure-1",
-        "versions": {"data": "real-sky-1", "render": "real-card-1", "filter": FILTER_VERSION, "catalog": "local-evidence-only"},
+        "versions": {"data": "real-sky-1", "filter": FILTER_VERSION},
         "product": {"id": fits_path.stem, "uri": f"mast:JWST/product/{fits_path.name}", "file": fits_path.name, "program": program_id, "mission": "JWST", "instrument": str(header["INSTRUME"]), "target": target_name, "detector": str(header["DETECTOR"]), "filter": str(header["FILTER"]), "pupil": pupil_name},
         "time": {"begin": Time(float(header["EXPSTART"]), format="mjd", scale="utc").isot + "Z", "middle": time_utc.isot + "Z", "end": Time(float(header["EXPEND"]), format="mjd", scale="utc").isot + "Z", "method": "MJD-AVG UTC from SCI header", "queryEpochJdTdb": epoch_jd_tdb},
         "provenance": {"mastUri": f"mast:JWST/product/{fits_path.name}", "fitsSha256": sha256_file(fits_path), "fitsBytes": fits_path.stat().st_size, "sourcePngSha256": sha256_file(args.source_png) if args.source_png.is_file() else None, "rebuiltPngMatchedSource": supplied_png_match, "pipelineVersion": str(header.get("CAL_VER", "unknown")), "crdsContext": str(header.get("CRDS_CTX", "unknown")), "targetNameSource": target_name_source, "hygRevision": "3bf37f4b2d5460e1278286320d1d62fab9b493c1", "constellationRevision": "7e720a3de062059d4c5400a379146a601d9010e0", "horizonsRetrievedUtc": horizons_retrieved_utc, "credit": f"NASA/ESA/CSA James Webb Space Telescope; observing program {program_id}; Mikulski Archive for Space Telescopes (MAST) at STScI."},

@@ -5,6 +5,7 @@ param(
     [switch]$ConfirmWorkerManifestLimitDeployed,
     [switch]$ConfirmRemoteWrite,
     [switch]$SkipExistingDependencyReadback,
+    [switch]$StageOnly,
     [switch]$UseS3Api,
     [string]$LocalStoreDirectory,
     [switch]$InterruptBeforePointerSwitch,
@@ -19,7 +20,7 @@ $ErrorActionPreference = "Stop"
 if (-not $LocalStoreDirectory -and -not $ConfirmRemoteWrite) {
     throw "Remote R2 writes are disabled unless -ConfirmRemoteWrite is supplied after reviewing the package receipt."
 }
-if (-not $LocalStoreDirectory -and -not $ConfirmWorkerManifestLimitDeployed) {
+if (-not $LocalStoreDirectory -and -not $StageOnly -and -not $ConfirmWorkerManifestLimitDeployed) {
     throw "Deploy the Worker with its 4 MB manifest limit first, then pass -ConfirmWorkerManifestLimitDeployed."
 }
 if ($InterruptBeforePointerSwitch -and -not $LocalStoreDirectory) {
@@ -67,7 +68,14 @@ if ($receipt.result -ne "PASS" -or $receipt.mode -ne "local package only; no rem
 if ($receipt.newObjectCount -ne $receipt.newObjects.Count) {
     throw "Receipt object count does not match its staged object list."
 }
-if ($receipt.newObjectCount -ne ([int]$receipt.newEntries * 4) -or $receipt.entries.Count -ne $receipt.newEntries) {
+$rendererMigration = $receipt.packageType -eq "renderer-version-migration-1"
+if ($rendererMigration) {
+    if ([int]$receipt.newEntries -ne 0 -or @($receipt.entries).Count -ne 0 -or
+        [int]$receipt.reversionedEntryCount -ne [int]$receipt.entryCount -or
+        [int]$receipt.newObjectCount -ne 0 -or @($receipt.newObjects).Count -ne 0) {
+        throw "Renderer migration receipt must only reversion active catalog entries."
+    }
+} elseif ($receipt.newObjectCount -ne ([int]$receipt.newEntries * 4) -or $receipt.entries.Count -ne $receipt.newEntries) {
     throw "Each new catalog entry must contribute exactly the four approved resources and a source record."
 }
 
@@ -127,7 +135,12 @@ if ($cleanup.activeCardLimit -eq 808 -and @($cleanup.retired).Count -gt 0 -and
 
 $stagedByKey = @{}
 foreach ($item in $receipt.newObjects) {
-    if ($item.key -notmatch '^(observation|photo|sky|orbit)/[a-z0-9][a-z0-9_-]{0,99}/[a-f0-9]{64}/[A-Za-z0-9._-]{1,80}$') {
+    $allowedObjectPattern = if ($rendererMigration) {
+        '^observation/[a-z0-9][a-z0-9_-]{0,99}/[a-f0-9]{64}/[A-Za-z0-9._-]{1,80}$'
+    } else {
+        '^(observation|photo|sky|orbit)/[a-z0-9][a-z0-9_-]{0,99}/[a-f0-9]{64}/[A-Za-z0-9._-]{1,80}$'
+    }
+    if ($item.key -notmatch $allowedObjectPattern) {
         throw "Invalid staged object key in receipt: $($item.key)"
     }
     if ($stagedByKey.ContainsKey([string]$item.key)) { throw "Duplicate staged object key: $($item.key)" }
@@ -143,6 +156,30 @@ foreach ($entry in $manifest.entries) {
         if ($stagedByKey.ContainsKey($key)) {
             if ([int64]$digest.bytes -ne [int64]$stagedByKey[$key].bytes -or [string]$digest.sha256 -ne [string]$stagedByKey[$key].sha256) {
                 throw "Manifest and receipt disagree about staged object $key."
+            }
+        }
+        if ($rendererMigration) {
+            if ($manifest.renderVersion -ne $receipt.renderVersion -or $stagedByKey.Count -ne 0 -or
+                @($receipt.reversioned).Count -ne $manifest.entries.Count) {
+                throw "Renderer migration manifest and receipt have different versions or entry counts."
+            }
+            $reversionedById = @{}
+            foreach ($item in $receipt.reversioned) {
+                if ($item.id -notmatch '^[a-z0-9][a-z0-9_-]{0,99}$' -or
+                    $item.priorCardVersion -notmatch '^[a-f0-9]{64}$' -or
+                    $item.cardVersion -notmatch '^[a-f0-9]{64}$' -or
+                    $item.priorCardVersion -eq $item.cardVersion -or
+                    $reversionedById.ContainsKey([string]$item.id)) {
+                    throw "Renderer migration receipt contains an invalid or duplicate card version."
+                }
+                $reversionedById[[string]$item.id] = [string]$item.cardVersion
+            }
+            foreach ($entry in $manifest.entries) {
+                if ($entry.versions.render -ne $manifest.renderVersion -or
+                    -not $reversionedById.ContainsKey([string]$entry.id) -or
+                    $reversionedById[[string]$entry.id] -ne [string]$entry.cardVersion) {
+                    throw "Renderer migration receipt does not match the catalog entry $($entry.id)."
+                }
             }
         }
     }
@@ -265,6 +302,27 @@ try {
         Put-RemoteObject ([string]$pointer.manifestKey) $manifestPath "application/json; charset=utf-8"
     }
     Verify-RemoteObject ([string]$pointer.manifestKey) $manifestItem.Length $manifestSha
+    if ($StageOnly) {
+        $null = Get-RemoteObject "catalog/published.json"
+        $stagePointerSha = (Get-FileHash -LiteralPath $verificationPath -Algorithm SHA256).Hash.ToLowerInvariant()
+        if ($stagePointerSha -ne [string]$receipt.basePointerSha256) {
+            throw "Catalog pointer changed during staged publication; it was not switched by this operation."
+        }
+        [pscustomobject]@{
+            result = "PASS"
+            target = if ($localStoreRoot) { "isolated local store" } else { "remote R2 bucket $bucket" }
+            mode = "immutable dependencies and manifest only"
+            generation = $pointer.generation
+            baseGeneration = $receipt.baseGeneration
+            entries = $manifest.entries.Count
+            stagedObjectsReadChecked = $receipt.newObjectCount
+            manifestKey = $pointer.manifestKey
+            manifestSha256 = $manifestSha
+            pointerUnchanged = $true
+            pointerSwitched = $false
+        } | ConvertTo-Json -Depth 3
+        return
+    }
 
     # Persist the exact outgoing resource keys before the mutable pointer changes.
     # A restart can read this receipt after the Actions runner and package vanish.
@@ -283,17 +341,40 @@ try {
     $remoteChecked++
     $publishedBytes += $pointerItem.Length
 
-    # The cleanup command persists pending state, waits the full grace interval
-    # and then checks live references before each idempotent deletion.
-    $cleanupHelper = Join-Path $PSScriptRoot "cleanup-increment-7-catalog.py"
-    $cleanupArguments = @($cleanupHelper, "--generation", [string]$pointer.generation,
-                          "--lock-held", "--grace-seconds", [string]$GraceSeconds)
-    if ($localStoreRoot) { $cleanupArguments += @("--local-store", $localStoreRoot) }
-    if ($InterruptDuringGrace) { $cleanupArguments += "--interrupt-during-grace" }
-    if ($InjectDeleteFailureAfter) { $cleanupArguments += @("--fail-after-deletes", [string]$InjectDeleteFailureAfter) }
-    & python @cleanupArguments | Out-Host
-    if ($LASTEXITCODE -ne 0) { throw "Catalog pointer was published, but retirement cleanup remains pending. Rerun this publication or the standalone cleanup command." }
     $graceApplied = @($cleanup.retired).Count -gt 0
+    if (-not $graceApplied) {
+        $statusPath = Join-Path $tempRoot ("webb-skyframe-retirement-status-" + [Guid]::NewGuid().ToString("N") + ".json")
+        try {
+            $status = [ordered]@{
+                schemaVersion = "retirement-cleanup-status-1"
+                generation = $pointer.generation
+                state = "complete"
+                candidateCount = 0
+                deletedCount = 0
+                keptSharedCount = 0
+            }
+            $utf8NoBom = New-Object System.Text.UTF8Encoding -ArgumentList $false
+            [IO.File]::WriteAllText($statusPath, (ConvertTo-Json -InputObject $status -Depth 3), $utf8NoBom)
+            $statusKey = "collector/retirement/$($pointer.generation).status.json"
+            Put-RemoteObject $statusKey $statusPath "application/json; charset=utf-8"
+            $statusBytes = [IO.File]::ReadAllBytes($statusPath).Length
+            $statusSha = (Get-FileHash -LiteralPath $statusPath -Algorithm SHA256).Hash.ToLowerInvariant()
+            Verify-RemoteObject $statusKey $statusBytes $statusSha
+        } finally {
+            if (Test-Path -LiteralPath $statusPath) { Remove-Item -LiteralPath $statusPath }
+        }
+    } else {
+        # The cleanup command persists pending state, waits the full grace interval
+        # and then checks live references before each idempotent deletion.
+        $cleanupHelper = Join-Path $PSScriptRoot "cleanup-increment-7-catalog.py"
+        $cleanupArguments = @($cleanupHelper, "--generation", [string]$pointer.generation,
+                              "--lock-held", "--grace-seconds", [string]$GraceSeconds)
+        if ($localStoreRoot) { $cleanupArguments += @("--local-store", $localStoreRoot) }
+        if ($InterruptDuringGrace) { $cleanupArguments += "--interrupt-during-grace" }
+        if ($InjectDeleteFailureAfter) { $cleanupArguments += @("--fail-after-deletes", [string]$InjectDeleteFailureAfter) }
+        & python @cleanupArguments | Out-Host
+        if ($LASTEXITCODE -ne 0) { throw "Catalog pointer was published, but retirement cleanup remains pending. Rerun this publication or the standalone cleanup command." }
+    }
 
     [pscustomobject]@{
         result = "PASS"
